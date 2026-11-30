@@ -1,0 +1,3084 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SDGs 不塑永續-淨灘</title>
+
+  <!-- 載入 Tailwind CSS 與繁體中文字體 Noto Sans TC / Inter -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       全域設計變數與四種海灘氛圍主題 (Design Tokens & Level Themes)
+       ========================================================================== */
+    :root {
+      --trash-scale: 1;
+      --dock-x: 27%;
+      --ship-width: clamp(210px, 31vw, 390px);
+      --gangway-len: clamp(28px, 4vw, 54px);
+
+      /* 第 1 關：陽光午后 */
+      --sky-top: #1d9bf0;
+      --sky-mid: #63c5f8;
+      --sky-horizon: #c9f0ff;
+      --sun-core: #fff7c2;
+      --sun-glow: rgba(255, 224, 102, 0.75);
+      --sea-deep: #0284c7;
+      --sea-mid: #0ea5e9;
+      --sea-shallow: #38bdf8;
+      --sand-wet: #d6a96e;
+      --sand-mid: #ecd09c;
+      --sand-light: #f6e3ba;
+      --sand-deep: #e2be84;
+    }
+
+    /* 第 2 關：金色夕陽 */
+    body[data-theme="sunset"] {
+      --sky-top: #3b2d71;
+      --sky-mid: #d96b6b;
+      --sky-horizon: #ffcf87;
+      --sun-core: #fff0b3;
+      --sun-glow: rgba(255, 138, 76, 0.88);
+      --sea-deep: #1e4b7a;
+      --sea-mid: #437c9e;
+      --sea-shallow: #e09f7d;
+      --sand-wet: #b8825a;
+      --sand-mid: #dca878;
+      --sand-light: #efc495;
+      --sand-deep: #c99262;
+    }
+
+    /* 第 3 關：清晨薄霧 */
+    body[data-theme="dawn"] {
+      --sky-top: #4b79a1;
+      --sky-mid: #9bc5e8;
+      --sky-horizon: #fdf1d6;
+      --sun-core: #ffffff;
+      --sun-glow: rgba(255, 241, 184, 0.82);
+      --sea-deep: #0f766e;
+      --sea-mid: #14b8a6;
+      --sea-shallow: #5eead4;
+      --sand-wet: #cfa87a;
+      --sand-mid: #e8cfa4;
+      --sand-light: #f5e6c8;
+      --sand-deep: #dec08f;
+    }
+
+    /* 第 4 關：夢幻珊瑚灣 */
+    body[data-theme="tropical"] {
+      --sky-top: #0284c7;
+      --sky-mid: #38bdf8;
+      --sky-horizon: #e0f7fa;
+      --sun-core: #fffbe0;
+      --sun-glow: rgba(254, 240, 138, 0.85);
+      --sea-deep: #0369a1;
+      --sea-mid: #06b6d4;
+      --sea-shallow: #67e8f9;
+      --sand-wet: #d9bc8c;
+      --sand-mid: #f3e0b5;
+      --sand-light: #fcf2d6;
+      --sand-deep: #e8cf9b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--sky-top);
+      transition: background-color 0.8s ease;
+    }
+
+    /* 響應式調整垃圾與碼頭比例 */
+    @media (max-width: 1024px) {
+      :root {
+        --trash-scale: 0.88;
+        --dock-x: 24%;
+        --ship-width: clamp(205px, 37vw, 330px);
+      }
+    }
+    @media (max-width: 640px) {
+      :root {
+        --trash-scale: 0.74;
+        --dock-x: 22%;
+        --ship-width: clamp(190px, 54vw, 240px);
+        --gangway-len: 26px;
+      }
+    }
+
+    /* ==========================================================================
+       海灘自然場景分層 (上半部：天空與海洋 / 下半部：50件垃圾沙灘)
+       ========================================================================== */
+    .beach-scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 天空區域 (0% - 35%) */
+    .sky-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 36%;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-horizon) 100%);
+      transition: background 1s ease;
+      z-index: 1;
+    }
+
+    /* 太陽與柔光 */
+    .sun-orb {
+      position: absolute;
+      top: 16%;
+      right: 22%;
+      width: clamp(50px, 7vw, 90px);
+      height: clamp(50px, 7vw, 90px);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--sun-core) 32%, var(--sun-glow) 68%, transparent 100%);
+      box-shadow: 0 0 45px 18px var(--sun-glow);
+      animation: sunPulse 6s ease-in-out infinite;
+      transition: top 1s ease, background 1s ease;
+      z-index: 2;
+    }
+
+    body[data-theme="sunset"] .sun-orb {
+      top: 46%;
+      right: 28%;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    /* 漂浮雲朵 */
+    .cloud {
+      position: absolute;
+      opacity: 0.85;
+      filter: drop-shadow(0 6px 10px rgba(255, 255, 255, 0.25));
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .cloud-1 { top: 14%; left: -12%; width: clamp(86px, 12vw, 165px); animation: driftCloud 46s linear infinite; }
+    .cloud-2 { top: 27%; left: -18%; width: clamp(68px, 9.5vw, 130px); animation: driftCloud 62s linear infinite 12s; opacity: 0.72; }
+    .cloud-3 { top: 8%; left: -15%; width: clamp(105px, 14vw, 185px); animation: driftCloud 54s linear infinite 26s; opacity: 0.78; }
+
+    @keyframes driftCloud {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(130vw); }
+    }
+
+    /* 遠方飛翔海鷗 */
+    .seagull {
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.78;
+    }
+    .seagull-1 { top: 23%; left: -8%; width: 28px; animation: flyGull 26s ease-in-out infinite; }
+    .seagull-2 { top: 18%; left: -12%; width: 20px; animation: flyGull 32s ease-in-out infinite 8s; }
+
+    @keyframes flyGull {
+      0% { transform: translate(0, 0) scale(0.85); }
+      25% { transform: translate(30vw, -12px) scale(1); }
+      50% { transform: translate(62vw, 6px) scale(0.92); }
+      75% { transform: translate(90vw, -10px) scale(0.85); }
+      100% { transform: translate(120vw, 4px) scale(0.75); }
+    }
+
+    /* 海洋區域 (34% - 51%) */
+    .ocean-layer {
+      position: absolute;
+      top: 34%;
+      left: 0;
+      width: 100%;
+      height: 17.5%;
+      background: linear-gradient(180deg, var(--sea-deep) 0%, var(--sea-mid) 55%, var(--sea-shallow) 100%);
+      z-index: 5;
+      overflow: hidden;
+      transition: background 1s ease;
+    }
+
+    .ocean-shimmer {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 40px 3px at 20% 30%, rgba(255,255,255,0.45), transparent),
+        radial-gradient(ellipse 55px 3px at 55% 22%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(ellipse 36px 2px at 78% 42%, rgba(255,255,255,0.4), transparent),
+        radial-gradient(ellipse 48px 3px at 36% 60%, rgba(255,255,255,0.35), transparent),
+        radial-gradient(ellipse 64px 3px at 70% 18%, rgba(255,255,255,0.55), transparent);
+      animation: shimmerMove 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes shimmerMove {
+      0% { transform: translateX(-12px); opacity: 0.65; }
+      100% { transform: translateX(14px); opacity: 1; }
+    }
+
+    /* 動態海浪與浪花拍岸層 (約 45% - 52%) */
+    .waves-wrapper {
+      position: absolute;
+      top: 44.5%;
+      left: 0;
+      width: 100%;
+      height: 8%;
+      z-index: 8;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .wave-svg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 100%;
+    }
+
+    .wave-back {
+      animation: waveSlideBack 11s ease-in-out infinite alternate;
+      opacity: 0.72;
+    }
+
+    .wave-front {
+      animation: waveLap 5.4s ease-in-out infinite;
+    }
+
+    @keyframes waveSlideBack {
+      0% { transform: translateX(0) translateY(0px); }
+      100% { transform: translateX(-18%) translateY(4px); }
+    }
+
+    @keyframes waveLap {
+      0%, 100% { transform: translateX(-4%) translateY(-4px); opacity: 0.95; }
+      50% { transform: translateX(-12%) translateY(7px); opacity: 0.78; }
+    }
+
+    /* 沙灘區域 (下半部：49% - 100%) */
+    .sand-layer {
+      position: absolute;
+      top: 49%;
+      left: 0;
+      width: 100%;
+      height: 51%;
+      background:
+        radial-gradient(120% 24% at 50% 0%, var(--sand-wet) 0%, transparent 60%),
+        linear-gradient(180deg, var(--sand-wet) 0%, var(--sand-mid) 14%, var(--sand-light) 58%, var(--sand-deep) 100%);
+      z-index: 6;
+      transition: background 1s ease;
+    }
+
+    .sand-texture {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 14% 26%, rgba(161, 114, 58, 0.14) 1px, transparent 1.5px),
+        radial-gradient(circle at 42% 64%, rgba(255, 255, 255, 0.28) 1px, transparent 1.5px),
+        radial-gradient(circle at 73% 38%, rgba(154, 107, 50, 0.12) 1.2px, transparent 1.8px),
+        radial-gradient(circle at 86% 78%, rgba(255, 250, 235, 0.3) 1px, transparent 1.6px),
+        radial-gradient(ellipse 35% 12% at 22% 76%, rgba(186, 137, 74, 0.12), transparent),
+        radial-gradient(ellipse 40% 14% at 78% 60%, rgba(255, 248, 225, 0.22), transparent);
+      background-size: 90px 90px, 110px 110px, 85px 85px, 130px 130px, 100% 100%, 100% 100%;
+    }
+
+    .beach-decor {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0.45;
+    }
+
+    /* ==========================================================================
+       麗星郵輪、木棧道碼頭與登船空橋系統 (Cruise & Pier Layer)
+       ========================================================================== */
+    .cruise-world-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* 木棧道碼頭總成：錨定於海面與沙灘交界處 */
+    .pier-assembly {
+      position: absolute;
+      left: var(--dock-x);
+      top: 43.2%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      z-index: 13;
+    }
+
+    .pier-svg {
+      position: absolute;
+      right: -8px;
+      top: -10px;
+      width: clamp(92px, 12vw, 160px);
+      height: clamp(58px, 7.5vw, 92px);
+      filter: drop-shadow(0 5px 6px rgba(12, 54, 82, 0.28));
+      overflow: visible;
+    }
+
+    /* 可伸縮登船空橋 (連結碼頭端與郵輪登船門) */
+    .gangway-bridge {
+      position: absolute;
+      left: 2px;
+      top: -6px;
+      width: var(--gangway-len);
+      height: 18px;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.45s ease;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.28));
+      z-index: 14;
+    }
+
+    .gangway-bridge.retracted {
+      transform: scaleX(0.05) rotate(-14deg);
+      opacity: 0;
+    }
+
+    /* 路徑定位錨點（供小人行走計算實際像素座標） */
+    .waypoint-pin {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* 麗星郵輪主體容器 */
+    .star-cruise-vessel {
+      position: absolute;
+      top: 43.8%;
+      left: 0;
+      width: var(--ship-width);
+      transform: translate3d(0, -86%, 0);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 15;
+      will-change: transform;
+      touch-action: manipulation;
+    }
+
+    .cruise-bob-inner {
+      position: relative;
+      width: 100%;
+      animation: cruiseBob 4.2s ease-in-out infinite;
+      transition: filter 0.25s ease, transform 0.22s ease;
+    }
+
+    .star-cruise-vessel:hover .cruise-bob-inner {
+      filter: drop-shadow(0 0 14px rgba(255, 248, 200, 0.72)) drop-shadow(0 8px 12px rgba(8, 47, 73, 0.35));
+    }
+
+    .star-cruise-vessel.cruising .cruise-bob-inner {
+      animation: cruiseSailBob 2.4s ease-in-out infinite;
+    }
+
+    @keyframes cruiseBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(0.45deg); }
+    }
+
+    @keyframes cruiseSailBob {
+      0%, 100% { transform: translateY(0px) rotate(-0.4deg); }
+      50% { transform: translateY(-5.5px) rotate(0.7deg); }
+    }
+
+    /* 船尾白色浪花尾流（出航巡遊時顯示） */
+    .ship-wake {
+      position: absolute;
+      bottom: 4%;
+      right: 93%;
+      width: 42%;
+      height: 20%;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .star-cruise-vessel.cruising .ship-wake {
+      opacity: 1;
+    }
+
+    .wake-foam-line {
+      animation: wakePulse 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes wakePulse {
+      0% { transform: scaleX(0.92); opacity: 0.65; }
+      100% { transform: scaleX(1.08); opacity: 0.98; }
+    }
+
+    /* 煙囪白色可愛蒸氣圈 */
+    .funnel-steam-anchor {
+      position: absolute;
+      left: 33.5%;
+      top: 5%;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+
+    .steam-puff {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 25%, rgba(255,255,255,0.5) 70%, transparent 100%);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      animation: steamRise 1.65s ease-out forwards;
+    }
+
+    @keyframes steamRise {
+      0% {
+        transform: translate(-50%, 0) scale(0.45);
+        opacity: 0.95;
+      }
+      60% {
+        transform: translate(calc(-50% - 14px), -34px) scale(1.45);
+        opacity: 0.65;
+      }
+      100% {
+        transform: translate(calc(-50% - 30px), -64px) scale(2.2);
+        opacity: 0;
+      }
+    }
+
+    /* 郵輪燈光秀閃爍效果 (點擊鳴笛 / 登船 / 慶祝) */
+    .star-cruise-vessel.light-show .ship-porthole {
+      animation: windowSparkle 0.38s ease-in-out infinite alternate;
+    }
+
+    .star-cruise-vessel.light-show .festive-bulb {
+      opacity: 1 !important;
+      animation: bulbBlink 0.34s ease-in-out infinite alternate;
+    }
+
+    .star-cruise-vessel.cruising .festive-bulb {
+      opacity: 0.92;
+      animation: bulbBlink 0.75s ease-in-out infinite alternate;
+    }
+
+    .festive-bulb {
+      opacity: 0.35;
+      transition: opacity 0.35s ease;
+    }
+
+    @keyframes windowSparkle {
+      0% { fill: #fef08a; filter: drop-shadow(0 0 2px #facc15); }
+      100% { fill: #ffffff; filter: drop-shadow(0 0 6px #fde047); }
+    }
+
+    @keyframes bulbBlink {
+      0% { opacity: 0.45; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.25); }
+    }
+
+    /* 郵輪頂層觀景甲板上的登船小人容器 */
+    .deck-passengers {
+      position: absolute;
+      left: 20%;
+      top: 23.5%;
+      width: 56%;
+      height: 19%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 1px;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 6;
+    }
+
+    .deck-mini-person {
+      width: clamp(11px, 1.4vw, 17px);
+      height: clamp(17px, 2.2vw, 25px);
+      flex-shrink: 0;
+      transform-origin: bottom center;
+      animation: deckWaveIdle 1.6s ease-in-out infinite;
+    }
+
+    .star-cruise-vessel.cheering .deck-mini-person {
+      animation: deckCheerJump 0.42s ease-in-out infinite alternate !important;
+    }
+
+    @keyframes deckWaveIdle {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-2px) rotate(4deg); }
+    }
+
+    @keyframes deckCheerJump {
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-6px) scale(1.12); }
+    }
+
+    /* 郵輪趣味對話氣泡 */
+    .cruise-speech-bubble {
+      position: absolute;
+      left: 50%;
+      bottom: 98%;
+      transform: translateX(-50%) translateY(8px) scale(0.85);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0c4a6e;
+      font-weight: 800;
+      font-size: clamp(11px, 1.15vw, 13px);
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 8px 20px rgba(12, 74, 110, 0.24);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 30;
+    }
+
+    .cruise-speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #38bdf8;
+    }
+
+    .cruise-speech-bubble.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px) scale(1);
+    }
+
+    /* ==========================================================================
+       岸邊可愛小人與走路登船動畫 (Mini Tourists / Passengers)
+       ========================================================================== */
+    #passenger-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .shore-person {
+      position: absolute;
+      width: clamp(28px, 3.2vw, 40px);
+      height: clamp(40px, 4.6vw, 56px);
+      transform: translate(-50%, -90%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: filter 0.2s ease, transform 0.2s ease;
+      touch-action: manipulation;
+      z-index: 18;
+    }
+
+    .shore-person:hover {
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.26));
+      transform: translate(-50%, -95%) scale(1.14);
+      z-index: 25;
+    }
+
+    .shore-person.boarding {
+      pointer-events: none;
+      z-index: 26;
+    }
+
+    .person-svg-wrap {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 3px rgba(80, 52, 20, 0.28));
+    }
+
+    /* 待命時可愛揮手與微呼吸動畫 */
+    .shore-person.idle .person-arm-wave {
+      transform-box: fill-box;
+      transform-origin: 20% 80%;
+      animation: armWave 1.1s ease-in-out infinite alternate;
+    }
+
+    .shore-person.idle .person-svg-wrap {
+      animation: personIdleBob 2.2s ease-in-out infinite;
+    }
+
+    @keyframes armWave {
+      0% { transform: rotate(-18deg); }
+      100% { transform: rotate(22deg); }
+    }
+
+    @keyframes personIdleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    /* 走路登船時的雙腳擺動與身體彈跳動畫 */
+    .shore-person.walking .person-svg-wrap {
+      animation: walkBounce 0.3s ease-in-out infinite alternate;
+    }
+    .shore-person.walking .person-leg-l {
+      transform-box: fill-box;
+      transform-origin: 50% 0%;
+      animation: legSwingL 0.28s ease-in-out infinite alternate;
+    }
+    .shore-person.walking .person-leg-r {
+      transform-box: fill-box;
+      transform-origin: 50% 0%;
+      animation: legSwingR 0.28s ease-in-out infinite alternate;
+    }
+
+    @keyframes walkBounce {
+      0% { transform: translateY(0px) rotate(-3deg); }
+      100% { transform: translateY(-4.5px) rotate(3deg); }
+    }
+    @keyframes legSwingL {
+      0% { transform: rotate(-28deg); }
+      100% { transform: rotate(26deg); }
+    }
+    @keyframes legSwingR {
+      0% { transform: rotate(26deg); }
+      100% { transform: rotate(-28deg); }
+    }
+
+    /* 小人頭上的微型提示氣泡 */
+    .person-bubble {
+      position: absolute;
+      bottom: 98%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      color: #0369a1;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
+      pointer-events: none;
+      animation: miniBubblePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes miniBubblePop {
+      0% { opacity: 0; transform: translateX(-50%) scale(0.5) translateY(6px); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+    }
+
+    /* ==========================================================================
+       垃圾物件容器與互動樣式 (Strictly Lower Half: 54% - 94%)
+       ========================================================================== */
+    #trash-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .trash-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      border-radius: 50%;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      will-change: transform, opacity;
+      touch-action: manipulation;
+    }
+
+    .trash-item:hover {
+      transform: translate(-50%, -50%) scale(1.2);
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.92)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.28));
+      z-index: 60 !important;
+    }
+
+    .trash-item:active {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .trash-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 3px rgba(92, 62, 24, 0.34));
+      transform-origin: center center;
+    }
+
+    .trash-item.collected {
+      pointer-events: none;
+      animation: collectPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes collectPop {
+      0% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      45% { transform: translate(-50%, -75%) scale(1.32); opacity: 0.9; }
+      100% { transform: translate(-50%, -115%) scale(0.15); opacity: 0; }
+    }
+
+    .trash-item.spawn-in {
+      animation: spawnDrop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    @keyframes spawnDrop {
+      0% { transform: translate(-50%, -85%) scale(0.2); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    /* ==========================================================================
+       漂浮得分與通知文字 (Floating Popups)
+       ========================================================================== */
+    .score-float {
+      position: fixed;
+      pointer-events: none;
+      z-index: 80;
+      font-weight: 900;
+      white-space: nowrap;
+      padding: 4px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      transform: translate(-50%, -50%);
+      animation: floatUpFade 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -65%) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
+    }
+
+    /* ==========================================================================
+       標題、HUD 與郵輪精巧互動列
+       ========================================================================== */
+    .game-title-text {
+      text-shadow:
+        0 3px 12px rgba(8, 47, 73, 0.45),
+        0 1px 2px rgba(8, 47, 73, 0.55);
+      letter-spacing: 0.02em;
+    }
+
+    .glass-hud {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 28px -6px rgba(12, 74, 110, 0.22);
+    }
+
+    .cruise-control-bar {
+      background: rgba(12, 35, 75, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 8px 22px -6px rgba(8, 47, 73, 0.38);
+    }
+
+    .cruise-pill-btn {
+      transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      touch-action: manipulation;
+    }
+    .cruise-pill-btn:hover {
+      transform: translateY(-1px);
+    }
+    .cruise-pill-btn:active {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .pulse-ring {
+      animation: attentionPulse 1s ease-in-out 2;
+    }
+    @keyframes attentionPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); }
+      50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+    }
+
+    .rank-pulse {
+      animation: rankBump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes rankBump {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    /* 遊戲風格立體按鈕 */
+    .game-btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%);
+      box-shadow: 0 6px 0 #075985, 0 12px 24px rgba(2, 132, 199, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .game-btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #075985, 0 16px 28px rgba(2, 132, 199, 0.45);
+    }
+    .game-btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #075985, 0 4px 10px rgba(2, 132, 199, 0.32);
+    }
+
+    .game-btn-secondary {
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      box-shadow: 0 5px 0 #94a3b8, 0 8px 18px rgba(15, 23, 42, 0.12);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .game-btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #94a3b8, 0 10px 20px rgba(15, 23, 42, 0.16);
+    }
+    .game-btn-secondary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #94a3b8;
+    }
+
+    /* 粒子、氣球與煙火畫布 */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 75;
+    }
+
+    .modal-card-enter {
+      animation: modalPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.84) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+
+<body data-theme="sunny">
+  <!-- 全螢幕海灘與麗星郵輪互動場景 -->
+  <main class="beach-scene" id="beach-scene" aria-label="SDGs 不塑永續-淨灘遊戲區域">
+
+    <!-- ==================== 上半部：晴朗天空、太陽、雲朵與海鷗 ==================== -->
+    <div class="sky-layer">
+      <div class="sun-orb" aria-hidden="true"></div>
+
+      <!-- 漂浮白雲 1 -->
+      <svg class="cloud cloud-1" viewBox="0 0 160 72" fill="none" aria-hidden="true">
+        <path d="M36 62h92c13.8 0 25-10.3 25-23 0-11.8-9.6-21.5-22-22.8C126.5 6.8 115.6 0 103 0 88.2 0 75.8 9.7 72.5 22.8 69.8 21.6 66.8 21 63.6 21c-10.5 0-19.3 7.4-21.1 17.2C31.2 39.2 22 47.7 22 58c0 2.2 6.3 4 14 4z" fill="white" fill-opacity="0.92"/>
+      </svg>
+      <!-- 漂浮白雲 2 -->
+      <svg class="cloud cloud-2" viewBox="0 0 140 60" fill="none" aria-hidden="true">
+        <path d="M26 52h86c11.6 0 21-8.6 21-19.2 0-10-8.4-18.3-19.1-19.1C109.6 5.5 100.4 0 89.8 0c-12 0-22.2 7.5-25.7 17.9-2.8-1-5.8-1.5-9-1.5-10.2 0-18.7 7.1-20.3 16.5C25.5 34 18 41.3 18 50c0 1.2 3.5 2 8 2z" fill="white" fill-opacity="0.88"/>
+      </svg>
+      <!-- 漂浮白雲 3 -->
+      <svg class="cloud cloud-3" viewBox="0 0 170 74" fill="none" aria-hidden="true">
+        <path d="M34 64h104c14.4 0 26-10.7 26-24 0-12.6-10.6-22.9-24.1-23.9C135.4 6.5 124.2 0 111 0 95.8 0 83 9.9 79.4 23.4 76.2 22.1 72.7 21.4 69 21.4c-11.6 0-21.3 8.1-23.2 18.8C33.4 41.4 24 50.1 24 61c0 1.8 4.4 3 10 3z" fill="white" fill-opacity="0.86"/>
+      </svg>
+
+      <!-- 遠方飛翔海鷗 -->
+      <svg class="seagull seagull-1" viewBox="0 0 40 18" fill="none" aria-hidden="true">
+        <path d="M2 13C8 4 15 4 20 11C25 4 32 4 38 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <svg class="seagull seagull-2" viewBox="0 0 40 18" fill="none" aria-hidden="true">
+        <path d="M2 13C8 4 15 4 20 11C25 4 32 4 38 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <!-- ==================== 海洋與海平線波光 ==================== -->
+    <div class="ocean-layer" aria-hidden="true">
+      <div class="ocean-shimmer"></div>
+    </div>
+
+    <!-- ==================== 動態海浪與白色浪花交界 ==================== -->
+    <div class="waves-wrapper" aria-hidden="true">
+      <svg class="wave-svg wave-back" viewBox="0 0 1440 90" preserveAspectRatio="none">
+        <path fill="rgba(255,255,255,0.45)" d="M0,38 C120,62 240,12 360,36 C480,60 600,18 720,40 C840,62 960,15 1080,38 C1200,60 1320,20 1440,38 L1440,90 L0,90 Z"></path>
+      </svg>
+      <svg class="wave-svg wave-front" viewBox="0 0 1440 90" preserveAspectRatio="none">
+        <path fill="rgba(255,255,255,0.82)" d="M0,48 C90,68 180,28 270,48 C360,68 450,32 540,50 C630,68 720,26 810,48 C900,68 990,30 1080,48 C1170,66 1260,28 1350,48 C1395,58 1420,54 1440,50 L1440,64 C1350,76 1260,52 1170,66 C1080,80 990,54 900,66 C810,78 720,52 630,66 C540,80 450,54 360,66 C270,78 180,52 90,66 C45,73 20,70 0,66 Z"></path>
+      </svg>
+    </div>
+
+    <!-- ==================== 下半部：金色沙灘與自然小點綴 ==================== -->
+    <div class="sand-layer" aria-hidden="true">
+      <div class="sand-texture"></div>
+      <svg class="beach-decor" viewBox="0 0 1200 500" preserveAspectRatio="none">
+        <path d="M-20,65 Q280,95 620,62 T1240,75" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M80,210 Q380,245 760,200 T1180,235" fill="none" stroke="rgba(168,120,60,0.12)" stroke-width="5" stroke-linecap="round"/>
+        <!-- 左下角小海星 -->
+        <g transform="translate(88, 395) rotate(-18) scale(0.75)" opacity="0.65">
+          <path d="M24 2 L30 16 L45 18 L34 28 L37 43 L24 36 L11 43 L14 28 L3 18 L18 16 Z" fill="#e08e6d" stroke="#c26f4e" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <!-- 右上沙灘小貝殼 -->
+        <g transform="translate(1070, 120) rotate(22) scale(0.8)" opacity="0.6">
+          <path d="M4 26 C4 10 36 10 36 26 L26 32 L14 32 Z" fill="#f7dfd4" stroke="#d4a595" stroke-width="2"/>
+          <path d="M20 14 L20 31 M12 16 L17 31 M28 16 L23 31" stroke="#d4a595" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ==================== 海面麗星郵輪 + 木棧道碼頭 + 可伸縮空橋 ==================== -->
+    <section class="cruise-world-layer" aria-label="麗星郵輪與碼頭互動區">
+      <!-- 木棧道碼頭與伸縮空橋 -->
+      <div class="pier-assembly" id="pier-assembly">
+        <!-- 路徑錨點：沙灘入口與碼頭末端 -->
+        <span id="wp-pier-start" class="waypoint-pin" style="left: -96px; top: 44px;"></span>
+        <span id="wp-pier-end" class="waypoint-pin" style="left: 0px; top: -2px;"></span>
+
+        <!-- 原創木棧道碼頭 SVG -->
+        <svg class="pier-svg" viewBox="0 0 165 96" fill="none" aria-hidden="true">
+          <!-- 海中木樁支撐柱 -->
+          <rect x="44" y="54" width="8" height="34" rx="2" fill="#6b4423"/>
+          <rect x="78" y="42" width="8" height="36" rx="2" fill="#6b4423"/>
+          <rect x="114" y="30" width="9" height="40" rx="2" fill="#5c391c"/>
+          <rect x="148" y="24" width="9" height="44" rx="2" fill="#5c391c"/>
+          <!-- 木樁水面波紋 -->
+          <ellipse cx="118" cy="68" rx="10" ry="3" fill="rgba(255,255,255,0.55)"/>
+          <ellipse cx="152" cy="66" rx="11" ry="3" fill="rgba(255,255,255,0.55)"/>
+          <!-- 透視木棧道甲板 -->
+          <polygon points="8,66 140,14 162,22 36,78" fill="#b77941" stroke="#7c4d25" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- 木板縫隙紋理 -->
+          <path d="M28,58 L54,70 M46,51 L72,62 M64,44 L90,54 M82,37 L108,46 M100,30 L126,38 M118,23 L144,31 M134,17 L158,24" stroke="#8c582b" stroke-width="2" stroke-linecap="round"/>
+          <!-- 左側安全木柱與麻繩護欄 -->
+          <path d="M18,52 L18,64 M54,37 L54,50 M90,23 L90,36 M126,9 L126,22 M156,10 L156,22" stroke="#7c4d25" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M18,54 Q36,48 54,40 Q72,34 90,26 Q108,20 126,12" stroke="#f5d08a" stroke-width="2" fill="none"/>
+          <!-- 碼頭迎賓指示牌「麗星碼頭」 -->
+          <rect x="128" y="-4" width="32" height="14" rx="4" fill="#0f2b5b" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="144" y="6" text-anchor="middle" fill="#fef08a" font-size="6.8" font-weight="900">登船口</text>
+        </svg>
+
+        <!-- 可伸縮登船空橋 (Gangway) -->
+        <div class="gangway-bridge" id="cruise-gangway" aria-hidden="true">
+          <svg viewBox="0 0 64 22" width="100%" height="100%" preserveAspectRatio="none">
+            <!-- 空橋扶手與金屬護網 -->
+            <path d="M2,4 L62,4 M2,16 L62,16" stroke="#0f2b5b" stroke-width="2.2"/>
+            <path d="M6,4 L6,16 M18,4 L18,16 M30,4 L30,16 M42,4 L42,16 M54,4 L54,16" stroke="#38bdf8" stroke-width="1.6"/>
+            <!-- 紅毯迎賓走道 -->
+            <rect x="0" y="13" width="64" height="5" rx="1.5" fill="#e11d48" stroke="#9f1239" stroke-width="1"/>
+            <line x1="2" y1="15.5" x2="62" y2="15.5" stroke="#fde047" stroke-width="1" stroke-dasharray="4 3"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 麗星郵輪 STAR CRUISES 主體 (可點擊互動、可出航巡遊與靠岸) -->
+      <div class="star-cruise-vessel" id="star-cruise" role="button" tabindex="0" aria-label="點擊麗星郵輪鳴笛互動">
+        <!-- 郵輪對話氣泡 -->
+        <div class="cruise-speech-bubble" id="cruise-bubble">歡迎搭乘麗星郵輪！守護潔淨海洋～</div>
+
+        <div class="cruise-bob-inner">
+          <!-- 登船入口錨點（對應船側舷門位置） -->
+          <span id="wp-ship-door" class="waypoint-pin" style="left: 11%; top: 76%;"></span>
+
+          <!-- 煙囪蒸氣噴射錨點 -->
+          <div class="funnel-steam-anchor" id="funnel-steam"></div>
+
+          <!-- 頂層甲板已登船小人觀景區（最多顯示 12 位揮手小人） -->
+          <div class="deck-passengers" id="deck-passengers" aria-label="甲板上的郵輪旅客"></div>
+
+          <!-- 船尾巡遊白色浪花尾流 -->
+          <svg class="ship-wake" viewBox="0 0 180 42" fill="none" aria-hidden="true">
+            <path class="wake-foam-line" d="M178,18 C136,12 92,26 42,16 C22,12 10,18 2,20" stroke="rgba(255,255,255,0.88)" stroke-width="5" stroke-linecap="round"/>
+            <path class="wake-foam-line" d="M176,28 C128,34 86,20 34,30 C18,32 8,28 4,30" stroke="rgba(255,255,255,0.62)" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="152" cy="24" r="3.5" fill="rgba(255,255,255,0.85)"/>
+            <circle cx="122" cy="18" r="2.8" fill="rgba(255,255,255,0.75)"/>
+            <circle cx="94" cy="27" r="3" fill="rgba(255,255,255,0.7)"/>
+            <circle cx="58" cy="22" r="2.5" fill="rgba(255,255,255,0.6)"/>
+          </svg>
+
+          <!-- 精緻原創「麗星郵輪 STAR CRUISES」SVG -->
+          <svg viewBox="0 0 420 182" width="100%" height="auto" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="hullWhite" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#e8f1f8"/>
+              </linearGradient>
+              <linearGradient id="starNavy" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#173d7a"/>
+                <stop offset="100%" stop-color="#0b224a"/>
+              </linearGradient>
+              <linearGradient id="goldRibbon" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="50%" stop-color="#fde047"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+
+            <!-- 船底水線微影 -->
+            <ellipse cx="212" cy="170" rx="188" ry="8" fill="rgba(8, 47, 73, 0.28)"/>
+
+            <!-- 經典麗星郵輪深藍星徽大煙囪 (Funnel) -->
+            <path d="M126,56 L138,16 C140,11 144,10 150,10 L170,10 C174,10 176,13 175,18 L166,56 Z" fill="url(#starNavy)" stroke="#091a38" stroke-width="2"/>
+            <!-- 煙囪頂端金紅飾帶 -->
+            <path d="M137,20 L174,20 L175,15 C175,11 173,10 170,10 L146,10 C142,10 140,12 138,16 Z" fill="#e11d48"/>
+            <line x1="136" y1="22" x2="173" y2="22" stroke="#fbbf24" stroke-width="2.5"/>
+            <!-- 煙囪標誌性黃色五角星 (Star Cruises Emblem) -->
+            <path d="M154,26 L157,34 L166,34 L159,39 L161.5,47 L154,42 L146.5,47 L149,39 L142,34 L151,34 Z" fill="#fde047" stroke="#f59e0b" stroke-width="0.9" stroke-linejoin="round"/>
+
+            <!-- 雷達桅杆與天線 -->
+            <path d="M276,58 L286,22 L292,22 L288,58 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.4"/>
+            <line x1="278" y1="30" x2="300" y2="30" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="289" cy="19" r="3" fill="#fbbf24"/>
+
+            <!-- 頂層甲板遮陽傘（紅白 / 藍白度假傘） -->
+            <g transform="translate(88, 52)">
+              <line x1="10" y1="8" x2="10" y2="20" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M0,10 C3,1 17,1 20,10 Z" fill="#f43f5e" stroke="#be123c" stroke-width="1"/>
+              <path d="M6,10 C8,2 12,2 14,10 Z" fill="#ffffff"/>
+            </g>
+            <g transform="translate(198, 50)">
+              <line x1="10" y1="8" x2="10" y2="20" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M0,10 C3,1 17,1 20,10 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1"/>
+              <path d="M6,10 C8,2 12,2 14,10 Z" fill="#fef08a"/>
+            </g>
+            <g transform="translate(232, 50)">
+              <line x1="10" y1="8" x2="10" y2="20" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M0,10 C3,1 17,1 20,10 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>
+              <path d="M6,10 C8,2 12,2 14,10 Z" fill="#ffffff"/>
+            </g>
+
+            <!-- 頂層觀景欄杆 (Railing) -->
+            <line x1="76" y1="68" x2="314" y2="68" stroke="#cbd5e1" stroke-width="1.6"/>
+            <line x1="76" y1="72" x2="314" y2="72" stroke="#94a3b8" stroke-width="1"/>
+            <path d="M84,68 V74 M104,68 V74 M124,68 V74 M144,68 V74 M164,68 V74 M184,68 V74 M204,68 V74 M224,68 V74 M244,68 V74 M264,68 V74 M284,68 V74 M304,68 V74" stroke="#cbd5e1" stroke-width="1"/>
+
+            <!-- 第 3 層上層艙房與船橋 (Bridge & Upper Deck) -->
+            <path d="M74,73 L318,73 L338,89 L64,89 Z" fill="url(#hullWhite)" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>
+            <!-- 船橋全景深藍玻璃窗 -->
+            <path d="M294,76 L320,76 L332,86 L294,86 Z" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+            <path d="M300,79 L314,79" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round"/>
+
+            <!-- 第 2 層豪華客艙層 -->
+            <path d="M56,89 L346,89 L358,108 L48,108 Z" fill="url(#hullWhite)" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>
+            <!-- 第 1 層客艙與救生艇甲板 -->
+            <path d="M40,108 L364,108 L374,126 L34,126 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>
+
+            <!-- 多排會發光的客艙舷窗 (Upper + Mid Deck Windows) -->
+            <g class="ship-windows">
+              <!-- 上排圓角窗 -->
+              <rect class="ship-porthole" x="82" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="100" y="77" width="12" height="7" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="118" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="136" y="77" width="12" height="7" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="154" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="172" y="77" width="12" height="7" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="190" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="208" y="77" width="12" height="7" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="226" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="244" y="77" width="12" height="7" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="262" y="77" width="12" height="7" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="280" y="77" width="10" height="7" rx="2" fill="#fef08a"/>
+
+              <!-- 中排客艙窗 -->
+              <rect class="ship-porthole" x="66" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="86" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="106" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="126" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="146" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="166" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="186" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="206" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="226" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="246" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="266" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="286" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+              <rect class="ship-porthole" x="306" y="94" width="14" height="8" rx="2" fill="#fef08a"/>
+              <rect class="ship-porthole" x="326" y="94" width="14" height="8" rx="2" fill="#fde68a"/>
+            </g>
+
+            <!-- 橘白色救生艇列 (Lifeboats) -->
+            <g>
+              <path d="M116,118 C118,112 134,112 136,118 L134,122 L118,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M120,117 L132,117" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M148,118 C150,112 166,112 168,118 L166,122 L150,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M152,117 L164,117" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M180,118 C182,112 198,112 200,118 L198,122 L182,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M184,117 L196,117" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M212,118 C214,112 230,112 232,118 L230,122 L214,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M216,117 L228,117" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M244,118 C246,112 262,112 264,118 L262,122 L246,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M248,117 L260,117" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M276,118 C278,112 294,112 296,118 L294,122 L278,122 Z" fill="#f97316" stroke="#c2410c" stroke-width="1"/>
+              <path d="M280,117 L292,117" stroke="#ffffff" stroke-width="1.6"/>
+            </g>
+
+            <!-- 郵輪流線型白色主船體 (Main Hull) -->
+            <path d="M24,125 L398,124 C405,124 409,129 404,136 L382,167 L40,167 C28,167 22,155 20,137 C19,130 20,125 24,125 Z" fill="url(#hullWhite)" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
+
+            <!-- 船體深藍與金黃流線彩帶 -->
+            <path d="M23,154 L390,154 L382,167 L40,167 C31,167 25,161 23,154 Z" fill="url(#starNavy)"/>
+            <path d="M21,148 L394,148 L391,154 L23,154 Z" fill="url(#goldRibbon)"/>
+            <!-- 底部防污紅水線 -->
+            <path d="M38,165 L383,165 L381,169 L42,169 Z" fill="#dc2626"/>
+
+            <!-- 船側登船舷門（對齊空橋入口） -->
+            <rect x="40" y="130" width="18" height="17" rx="2.5" fill="#0f2b5b" stroke="#fbbf24" stroke-width="1.5"/>
+            <rect x="44" y="133" width="10" height="8" rx="1" fill="#38bdf8" opacity="0.8"/>
+
+            <!-- 船首金色五角星裝飾 -->
+            <path d="M364,131 L366.2,136 L371.5,136 L367.2,139.2 L368.8,144.2 L364,141.1 L359.2,144.2 L360.8,139.2 L356.5,136 L361.8,136 Z" fill="#f59e0b"/>
+
+            <!-- 船側清楚醒目標示：麗星郵輪 STAR CRUISES -->
+            <text x="208" y="142.5" text-anchor="middle" fill="#0f2b5b" font-size="13.5" font-weight="900" letter-spacing="1.2">麗星郵輪  STAR CRUISES</text>
+
+            <!-- 船身下層圓形發光舷窗 -->
+            <g>
+              <circle class="ship-porthole" cx="76" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="98" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="120" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="142" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="164" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="186" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="208" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="230" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="252" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="274" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="296" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="318" cy="160" r="2.6" fill="#fef08a"/>
+              <circle class="ship-porthole" cx="340" cy="160" r="2.6" fill="#fef08a"/>
+            </g>
+
+            <!-- 慶典彩燈串 (船尾 → 煙囪 → 雷達 → 船頭) -->
+            <g>
+              <path d="M36,110 Q95,70 156,14 Q224,42 289,19 Q346,72 398,124" stroke="rgba(255,255,255,0.45)" stroke-width="1" fill="none"/>
+              <circle class="festive-bulb" cx="62" cy="91" r="2.7" fill="#fb7185"/>
+              <circle class="festive-bulb" cx="92" cy="68" r="2.7" fill="#fde047"/>
+              <circle class="festive-bulb" cx="124" cy="42" r="2.7" fill="#38bdf8"/>
+              <circle class="festive-bulb" cx="184" cy="24" r="2.7" fill="#34d399"/>
+              <circle class="festive-bulb" cx="222" cy="34" r="2.7" fill="#f472b6"/>
+              <circle class="festive-bulb" cx="258" cy="30" r="2.7" fill="#fde047"/>
+              <circle class="festive-bulb" cx="316" cy="44" r="2.7" fill="#fb923c"/>
+              <circle class="festive-bulb" cx="348" cy="74" r="2.7" fill="#38bdf8"/>
+              <circle class="festive-bulb" cx="376" cy="101" r="2.7" fill="#34d399"/>
+            </g>
+
+            <!-- 水面白色浪花貼邊 -->
+            <path d="M34,169 Q88,165 142,170 T252,169 T362,170 Q382,167 392,169" stroke="rgba(255,255,255,0.85)" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 岸邊可愛小人互動層（點選即可走向碼頭登船） ==================== -->
+    <section id="passenger-layer" aria-label="岸邊等候登船的遊客小人"></section>
+
+    <!-- ==================== 50 個隨機海灘垃圾生成層（嚴格位於下半部） ==================== -->
+    <section id="trash-layer" aria-label="海灘垃圾區域"></section>
+
+    <!-- ==================== 頁首抬頭：左上角遊戲大標題 + 郵輪控制列 + 右上角分數成績 ==================== -->
+    <header class="fixed top-0 left-0 right-0 z-40 pointer-events-none px-3 pt-2.5 sm:px-6 sm:pt-4 flex items-start justify-between gap-2 sm:gap-4">
+      <!-- 左上角：大粗體標題 + 關卡徽章 + 精巧麗星郵輪互動列 -->
+      <div class="pointer-events-auto flex flex-col items-start max-w-[56%] sm:max-w-[60%]">
+        <h1 class="game-title-text text-white font-black text-lg sm:text-3xl md:text-4xl lg:text-[2.5rem] leading-tight tracking-tight">
+          SDGs 不塑永續-淨灘
+        </h1>
+
+        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+          <span id="level-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-sky-900/50 backdrop-blur-md border border-white/35 text-white text-[11px] sm:text-sm font-bold shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span id="level-text">第 1 關 · 陽光午后</span>
+          </span>
+          <button id="legend-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/85 hover:bg-white text-sky-900 text-[11px] sm:text-sm font-bold shadow-sm border border-white/80 transition cursor-pointer">
+            <span>積分說明</span>
+          </button>
+        </div>
+
+        <!-- 精巧浮動「麗星郵輪」互動控制列（不遮擋郵輪與下半部沙灘） -->
+        <div id="cruise-controls" class="cruise-control-bar mt-2 rounded-2xl px-2 py-1.5 sm:px-3 sm:py-1.5 flex flex-wrap items-center gap-1.5 text-white">
+          <!-- 登船人數徽章 -->
+          <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-amber-400/20 border border-amber-300/45 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap">
+            <span aria-hidden="true">🚢</span>
+            <span class="hidden sm:inline">麗星郵輪登船人數：</span>
+            <span class="sm:hidden">登船：</span>
+            <span id="boarded-count-display" class="text-white text-xs sm:text-sm tabular-nums">0</span>
+            <span>人</span>
+          </div>
+
+          <!-- 互動鈕 1：鳴笛 -->
+          <button id="btn-cruise-horn" type="button" class="cruise-pill-btn inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1 rounded-xl bg-sky-500/85 hover:bg-sky-400 text-white text-[11px] sm:text-xs font-bold shadow-sm cursor-pointer">
+            <span>📢</span><span>鳴笛</span>
+          </button>
+
+          <!-- 互動鈕 2：安排登船 -->
+          <button id="btn-cruise-board" type="button" class="cruise-pill-btn inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1 rounded-xl bg-emerald-500/85 hover:bg-emerald-400 text-white text-[11px] sm:text-xs font-bold shadow-sm cursor-pointer">
+            <span>🚶</span><span>安排登船</span>
+          </button>
+
+          <!-- 互動鈕 3：出航巡遊 / 靠岸登船 -->
+          <button id="btn-cruise-sail" type="button" class="cruise-pill-btn inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-black shadow-sm cursor-pointer">
+            <span>⚓</span><span id="sail-btn-label">出航巡遊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右上角：分數、進度、環保成績評等 HUD -->
+      <aside class="pointer-events-auto glass-hud rounded-2xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[154px] sm:min-w-[266px] text-slate-800 shrink-0">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-1.5 sm:pb-2">
+          <div>
+            <div class="text-[10px] sm:text-xs font-bold text-slate-500 tracking-wide">目前分數</div>
+            <div class="flex items-baseline gap-1">
+              <span id="score-display" class="text-xl sm:text-3xl font-black text-sky-700 leading-none tabular-nums">0</span>
+              <span class="text-[11px] sm:text-xs font-bold text-sky-600/80">分</span>
+            </div>
+            <div id="total-score-row" class="hidden text-[10px] sm:text-[11px] font-bold text-emerald-700 mt-0.5">
+              累計總分：<span id="total-score-display" class="tabular-nums">0</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-1">
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] sm:text-xs font-bold text-slate-500">進度</span>
+              <span id="progress-text" class="text-xs sm:text-sm font-black text-teal-700 tabular-nums">0 / 50</span>
+              <button id="sound-toggle" type="button" aria-label="切換音效" title="切換音效" class="ml-0.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-700 flex items-center justify-center transition cursor-pointer">
+                <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="w-20 sm:w-32 h-2 rounded-full bg-slate-200/90 overflow-hidden">
+              <div id="progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-400 transition-all duration-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-1.5 sm:pt-2 flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <span id="grade-letter" class="inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-200 text-slate-700 font-black text-xs sm:text-sm shadow-inner">C</span>
+            <div class="leading-tight">
+              <div class="text-[10px] text-slate-500 font-bold">環保成績</div>
+              <div id="grade-title" class="text-[11px] sm:text-sm font-black text-slate-800">海洋見習生</div>
+            </div>
+          </div>
+          <div id="grade-stars" class="text-amber-400 text-[11px] sm:text-sm tracking-tight" aria-label="星級評等">★☆☆☆☆</div>
+        </div>
+      </aside>
+    </header>
+
+    <!-- 底部提示膠囊 -->
+    <div id="hint-toast" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-opacity duration-700 max-w-[94vw]">
+      <div class="px-3.5 py-2 rounded-full bg-slate-900/70 backdrop-blur-md text-white text-[11px] sm:text-sm font-bold shadow-lg border border-white/20 text-center">
+        點擊沙灘垃圾淨灘得分！也可點擊「麗星郵輪」鳴笛或點擊岸邊小人登船喔 🚢
+      </div>
+    </div>
+
+    <!-- ==================== 粒子、氣球與煙火畫布 ==================== -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- ==================== 積分與互動說明彈窗 (Legend Modal) ==================== -->
+    <div id="legend-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
+      <div class="modal-card-enter bg-white/95 backdrop-blur-md rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-white max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <div>
+            <h2 class="text-xl font-black text-sky-900">淨灘積分與郵輪互動說明</h2>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">守護海灘同時迎接麗星郵輪旅客</p>
+          </div>
+          <button id="close-legend-btn" type="button" aria-label="關閉說明" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition cursor-pointer">✕</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border border-amber-200/80">
+            <div>
+              <div class="font-black text-amber-900 text-sm">大型垃圾（體積大）</div>
+              <div class="text-xs text-amber-800/80 mt-0.5">保麗龍箱、紙類餐盒、廢棄漁網漂流物</div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-amber-500 text-white font-black text-sm shadow-sm">+30 分</span>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-teal-50 border border-teal-200/80">
+            <div>
+              <div class="font-black text-teal-900 text-sm">中型垃圾（體積中）</div>
+              <div class="text-xs text-teal-800/80 mt-0.5">保特瓶、塑膠袋、手搖飲料杯、漂流拖鞋</div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-teal-500 text-white font-black text-sm shadow-sm">+20 分</span>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-sky-50 border border-sky-200/80">
+            <div>
+              <div class="font-black text-sky-900 text-sm">小型垃圾（體積小）</div>
+              <div class="text-xs text-sky-800/80 mt-0.5">壓扁鋁罐、塑膠吸管與杯蓋、零食包裝袋</div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-sky-500 text-white font-black text-sm shadow-sm">+10 分</span>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-indigo-50 border border-indigo-200/80">
+            <div>
+              <div class="font-black text-indigo-900 text-sm">🚢 麗星郵輪與旅客登船彩蛋</div>
+              <div class="text-xs text-indigo-800/85 mt-0.5">點擊岸邊小人走過空橋登船、每撿 5 件垃圾吸引新旅客！</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-600 text-white font-black text-xs shadow-sm whitespace-nowrap">+5 友善分</span>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200/70 text-xs text-emerald-900 leading-relaxed">
+          <span class="font-black">SDGs 目標 14 保育海洋生態：</span>清除下半部沙灘全部 50 件垃圾即可過關，並可隨時點擊麗星郵輪鳴笛、安排登船或出航巡遊！
+        </div>
+
+        <button id="legend-ok-btn" type="button" class="mt-4 w-full py-3 rounded-2xl text-white font-black text-base game-btn-primary cursor-pointer">
+          了解，開始淨灘！
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 任務成功結算彈窗 (Victory Modal) ==================== -->
+    <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-sky-950/55 backdrop-blur-md">
+      <div class="modal-card-enter bg-white/95 rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl border-2 border-white relative overflow-hidden max-h-[92vh] overflow-y-auto">
+        <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-sky-400 via-teal-400 to-amber-400"></div>
+
+        <div class="text-center">
+          <div class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-sky-500 text-white shadow-lg mb-2.5">
+            <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-black text-sky-900 tracking-tight">任務成功！</h2>
+          <p id="victory-subtitle" class="text-xs sm:text-base font-bold text-teal-700 mt-1">第 1 關海灘已恢復潔淨無塑！</p>
+        </div>
+
+        <!-- 成績與麗星郵輪旅客摘要（三欄） -->
+        <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          <div class="p-2.5 sm:p-3 rounded-2xl bg-sky-50 border border-sky-100 text-center">
+            <div class="text-[11px] font-bold text-sky-700/80">本關總分</div>
+            <div id="modal-level-score" class="text-lg sm:text-2xl font-black text-sky-700 mt-0.5 tabular-nums">0</div>
+            <div id="modal-total-score" class="text-[10px] font-bold text-slate-500 mt-0.5">累計：0</div>
+          </div>
+
+          <div class="p-2.5 sm:p-3 rounded-2xl bg-amber-50 border border-amber-100 text-center flex flex-col justify-center">
+            <div class="text-[11px] font-bold text-amber-800/80">環保成績</div>
+            <div id="modal-grade" class="text-sm sm:text-base font-black text-amber-700 mt-0.5 leading-snug">S · 海洋守護神</div>
+            <div class="text-amber-400 text-xs mt-0.5">★★★★★</div>
+          </div>
+
+          <div class="p-2.5 sm:p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-center flex flex-col justify-center">
+            <div class="text-[11px] font-bold text-indigo-800/80">麗星郵輪旅客</div>
+            <div id="modal-boarded-count" class="text-lg sm:text-2xl font-black text-indigo-700 mt-0.5 tabular-nums">0 人</div>
+            <div class="text-[10px] font-bold text-indigo-600/80 mt-0.5">🚢 快樂登船</div>
+          </div>
+        </div>
+
+        <!-- 各類垃圾清除統計 -->
+        <div class="mt-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-black text-slate-600 mb-2 flex items-center justify-between">
+            <span>本次淨灘清除統計（共 50 件）</span>
+            <span class="text-emerald-600">100% 潔淨</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white rounded-xl p-2 border border-amber-100">
+              <div class="text-[11px] font-bold text-amber-700">大型 (+30)</div>
+              <div id="stat-large" class="text-sm sm:text-base font-black text-slate-800 mt-0.5">0 件</div>
+            </div>
+            <div class="bg-white rounded-xl p-2 border border-teal-100">
+              <div class="text-[11px] font-bold text-teal-700">中型 (+20)</div>
+              <div id="stat-medium" class="text-sm sm:text-base font-black text-slate-800 mt-0.5">0 件</div>
+            </div>
+            <div class="bg-white rounded-xl p-2 border border-sky-100">
+              <div class="text-[11px] font-bold text-sky-700">小型 (+10)</div>
+              <div id="stat-small" class="text-sm sm:text-base font-black text-slate-800 mt-0.5">0 件</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SDGs 目標 14 小知識 -->
+        <div class="mt-3.5 p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5">
+          <span class="inline-flex shrink-0 items-center justify-center px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black tracking-wide">SDG 14</span>
+          <p id="eco-tip-text" class="text-xs sm:text-sm font-medium text-emerald-950 leading-relaxed">
+            每年有超過 800 萬噸塑膠垃圾流入海洋，自備環保杯與購物袋就能從源頭守護海龜與海洋生物！
+          </p>
+        </div>
+
+        <!-- 操作按鈕 -->
+        <div class="mt-5 flex flex-col sm:flex-row gap-3">
+          <button id="next-level-btn" type="button" class="flex-1 py-3 px-6 rounded-2xl text-white font-black text-base sm:text-lg game-btn-primary cursor-pointer">
+            前往下一關 →
+          </button>
+          <button id="restart-btn" type="button" class="sm:w-36 py-3 px-5 rounded-2xl text-slate-700 font-black text-sm sm:text-base game-btn-secondary cursor-pointer">
+            重新挑戰
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ==========================================================================
+     * SDGs 不塑永續-淨灘 × 麗星郵輪互動版 — 遊戲核心腳本
+     * --------------------------------------------------------------------------
+     * 模組架構：
+     * 1. SoundEngine         : Web Audio API 合成拾取、麗星郵輪低沉雙音鳴笛、登船、船鐘、勝利音效
+     * 2. ParticleSystem      : 響應式 Canvas 水花星芒、慶典氣球、彩帶與過關彩色煙火
+     * 3. TrashCatalog        : 10 種原創向量 SVG 海灘垃圾（大/中/小體積對應 30/20/10 分）
+     * 4. CruiseAndPassengers : 麗星郵輪停靠/出航巡遊、空橋伸縮、蒸氣、對話、小人岸邊互動與登船甲板
+     * 5. GameController      : 50 件垃圾下半部隨機佈局、計分與環保評等、關卡切換與過關慶祝
+     * ==========================================================================
+     */
+
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------------
+         1. Web Audio API 音效引擎 (無外部音檔，純即時合成)
+         ------------------------------------------------------------------------ */
+      const SoundEngine = {
+        ctx: null,
+        enabled: true,
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            console.warn('音訊初始化略過:', e);
+          }
+        },
+
+        /** 撿起垃圾時的清脆音效（依垃圾分數調整音高與質感） */
+        playPickup(points) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const baseFreq = points >= 30 ? 440 : points >= 20 ? 554.37 : 659.25;
+
+            osc.type = points >= 30 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.11);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.2, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+
+            if (points >= 30) {
+              const osc2 = this.ctx.createOscillator();
+              const gain2 = this.ctx.createGain();
+              osc2.type = 'sine';
+              osc2.frequency.setValueAtTime(880, now + 0.04);
+              osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.18);
+              gain2.gain.setValueAtTime(0.001, now + 0.04);
+              gain2.gain.linearRampToValueAtTime(0.13, now + 0.06);
+              gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+              osc2.connect(gain2);
+              gain2.connect(this.ctx.destination);
+              osc2.start(now + 0.04);
+              osc2.stop(now + 0.28);
+            }
+          } catch (e) {
+            console.warn('播放撿拾音效失敗:', e);
+          }
+        },
+
+        /** 麗星郵輪經典低沉雙音鳴笛聲（「嗚——！」） */
+        playShipHorn() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            // 低音共鳴雙音和弦（C3 + E3 搭配柔和泛音，經低通濾波模擬海風船笛）
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(520, now);
+            filter.frequency.linearRampToValueAtTime(380, now + 1.25);
+
+            const master = this.ctx.createGain();
+            master.gain.setValueAtTime(0.001, now);
+            master.gain.linearRampToValueAtTime(0.26, now + 0.14);
+            master.gain.setValueAtTime(0.24, now + 0.85);
+            master.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+            filter.connect(master);
+            master.connect(this.ctx.destination);
+
+            const tones = [
+              { freq: 130.81, type: 'sawtooth', vol: 0.5 },
+              { freq: 164.81, type: 'sawtooth', vol: 0.42 },
+              { freq: 261.63, type: 'triangle', vol: 0.22 }
+            ];
+
+            tones.forEach((t) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = t.type;
+              osc.frequency.setValueAtTime(t.freq * 0.985, now);
+              osc.frequency.linearRampToValueAtTime(t.freq, now + 0.16);
+              osc.frequency.linearRampToValueAtTime(t.freq * 0.975, now + 1.4);
+              g.gain.setValueAtTime(t.vol, now);
+              osc.connect(g);
+              g.connect(filter);
+              osc.start(now);
+              osc.stop(now + 1.48);
+            });
+          } catch (e) {
+            console.warn('播放郵輪鳴笛失敗:', e);
+          }
+        },
+
+        /** 小人成功登船的輕快上行叮咚音效 */
+        playBoarding() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const notes = [587.33, 783.99, 1046.5]; // D5 G5 C6
+            const now = this.ctx.currentTime;
+            notes.forEach((freq, i) => {
+              const t = now + i * 0.065;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.16, t + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.28);
+            });
+          } catch (e) {
+            console.warn('播放登船音效失敗:', e);
+          }
+        },
+
+        /** 郵輪出航/靠岸清脆船鐘聲 */
+        playShipBell() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [0, 0.16].forEach((delay) => {
+              const t = now + delay;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(1174.66, t); // D6
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.15, t + 0.01);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.38);
+            });
+          } catch (e) {
+            console.warn('播放船鐘音效失敗:', e);
+          }
+        },
+
+        /** 任務成功勝利和弦 */
+        playVictory() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+            const now = this.ctx.currentTime;
+            notes.forEach((freq, idx) => {
+              const start = now + idx * 0.095;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = idx === notes.length - 1 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(freq, start);
+              gain.gain.setValueAtTime(0.001, start);
+              gain.gain.linearRampToValueAtTime(0.2, start + 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + (idx === notes.length - 1 ? 0.65 : 0.32));
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(start);
+              osc.stop(start + 0.7);
+            });
+          } catch (e) {
+            console.warn('播放勝利音效失敗:', e);
+          }
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         2. 響應式 Canvas 粒子、氣球、彩帶與煙火特效系統
+         ------------------------------------------------------------------------ */
+      const ParticleSystem = {
+        canvas: null,
+        ctx: null,
+        particles: [],
+        animId: null,
+
+        init() {
+          this.canvas = document.getElementById('fx-canvas');
+          if (!this.canvas) return;
+          this.ctx = this.canvas.getContext('2d');
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        },
+
+        resize() {
+          if (!this.canvas) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = window.innerWidth * dpr;
+          this.canvas.height = window.innerHeight * dpr;
+          this.canvas.style.width = window.innerWidth + 'px';
+          this.canvas.style.height = window.innerHeight + 'px';
+          if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        },
+
+        /** 拾取垃圾的水花與星芒 */
+        burst(x, y, sizeTier) {
+          const palette = sizeTier === 'large'
+            ? ['#f59e0b', '#fbbf24', '#fef08a', '#38bdf8', '#ffffff']
+            : sizeTier === 'medium'
+              ? ['#14b8a6', '#2dd4bf', '#38bdf8', '#a7f3d0', '#ffffff']
+              : sizeTier === 'board'
+                ? ['#fde047', '#38bdf8', '#34d399', '#f472b6', '#ffffff']
+                : ['#0ea5e9', '#7dd3fc', '#bae6fd', '#ffffff'];
+
+          const count = sizeTier === 'large' ? 18 : sizeTier === 'medium' || sizeTier === 'board' ? 14 : 10;
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+            const speed = 2.2 + Math.random() * 4.4;
+            this.particles.push({
+              type: Math.random() > 0.45 ? 'spark' : 'bubble',
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.5,
+              size: 3 + Math.random() * 5,
+              color: palette[Math.floor(Math.random() * palette.length)],
+              alpha: 1,
+              decay: 0.022 + Math.random() * 0.018,
+              gravity: 0.14
+            });
+          }
+          this.startLoop();
+        },
+
+        /** 麗星郵輪鳴笛/巡遊釋放彩帶與漂浮氣球 */
+        launchCruiseParty(x, y, includeBalloons) {
+          const colors = ['#f43f5e', '#fbbf24', '#38bdf8', '#34d399', '#a78bfa', '#fb923c'];
+          // 噴出繽紛彩帶
+          for (let i = 0; i < 24; i++) {
+            const angle = -Math.PI * (0.2 + Math.random() * 0.6);
+            const speed = 2.5 + Math.random() * 5;
+            this.particles.push({
+              type: 'confetti',
+              x: x + (Math.random() - 0.5) * 80,
+              y: y + (Math.random() - 0.5) * 20,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1,
+              size: 5 + Math.random() * 6,
+              rotation: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.25,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 1,
+              decay: 0.01 + Math.random() * 0.008,
+              gravity: 0.09
+            });
+          }
+
+          // 上升彩色氣球
+          if (includeBalloons) {
+            for (let b = 0; b < 7; b++) {
+              this.particles.push({
+                type: 'balloon',
+                x: x + (Math.random() - 0.5) * 120,
+                y: y + 5,
+                vx: (Math.random() - 0.5) * 0.9,
+                vy: -(1.6 + Math.random() * 1.4),
+                swayPhase: Math.random() * Math.PI * 2,
+                size: 8 + Math.random() * 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 0.96,
+                decay: 0.0045,
+                gravity: -0.01
+              });
+            }
+          }
+          this.startLoop();
+        },
+
+        /** 空中綻放的彩色煙火 */
+        launchFirework(x, y) {
+          const palettes = [
+            ['#fde047', '#f59e0b', '#ffffff'],
+            ['#38bdf8', '#818cf8', '#e0f2fe'],
+            ['#fb7185', '#f472b6', '#fef08a'],
+            ['#34d399', '#2dd4bf', '#ffffff']
+          ];
+          const colors = palettes[Math.floor(Math.random() * palettes.length)];
+          const count = 34;
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+            const speed = 2.4 + Math.random() * 4.8;
+            this.particles.push({
+              type: 'firework',
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              size: 2.8 + Math.random() * 2.5,
+              color: colors[i % colors.length],
+              alpha: 1,
+              decay: 0.014 + Math.random() * 0.01,
+              gravity: 0.075
+            });
+          }
+          this.startLoop();
+        },
+
+        /** 任務成功全螢幕煙火＋彩帶大慶祝 */
+        celebrateVictory() {
+          const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#38bdf8', '#fde047'];
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+
+          // 飄落彩帶
+          for (let i = 0; i < 85; i++) {
+            this.particles.push({
+              type: 'confetti',
+              x: w * 0.1 + Math.random() * w * 0.8,
+              y: -20 - Math.random() * 140,
+              vx: (Math.random() - 0.5) * 4.5,
+              vy: 2.5 + Math.random() * 4.2,
+              size: 6 + Math.random() * 7,
+              rotation: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.22,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 1,
+              decay: 0.0055 + Math.random() * 0.004,
+              gravity: 0.05
+            });
+          }
+
+          // 連續施放多發空中煙火
+          [0, 320, 680, 1050].forEach((delay) => {
+            setTimeout(() => {
+              this.launchFirework(w * (0.2 + Math.random() * 0.6), h * (0.14 + Math.random() * 0.2));
+            }, delay);
+          });
+
+          this.startLoop();
+        },
+
+        startLoop() {
+          if (this.animId) return;
+          const step = () => {
+            if (!this.ctx || !this.canvas) return;
+            this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+            for (let i = this.particles.length - 1; i >= 0; i--) {
+              const p = this.particles[i];
+              if (p.type === 'balloon') {
+                p.swayPhase += 0.06;
+                p.x += p.vx + Math.sin(p.swayPhase) * 0.65;
+                p.y += p.vy;
+              } else {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                if (p.type === 'firework') {
+                  p.vx *= 0.985;
+                  p.vy *= 0.985;
+                }
+              }
+              p.alpha -= p.decay;
+
+              if (p.alpha <= 0 || p.y > window.innerHeight + 50 || p.y < -80) {
+                this.particles.splice(i, 1);
+                continue;
+              }
+
+              this.ctx.save();
+              this.ctx.globalAlpha = Math.max(0, p.alpha);
+
+              if (p.type === 'confetti') {
+                this.ctx.translate(p.x, p.y);
+                this.ctx.rotate(p.rotation);
+                p.rotation += p.vRot;
+                this.ctx.fillStyle = p.color;
+                this.ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+              } else if (p.type === 'balloon') {
+                // 繪製可愛彩色氣球與細繩
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+                this.ctx.lineWidth = 1.2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(p.x, p.y + p.size);
+                this.ctx.quadraticCurveTo(p.x + 4, p.y + p.size + 8, p.x - 2, p.y + p.size + 16);
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = p.color;
+                this.ctx.beginPath();
+                this.ctx.ellipse(p.x, p.y, p.size * 0.82, p.size, 0, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                this.ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                this.ctx.beginPath();
+                this.ctx.ellipse(p.x - p.size * 0.25, p.y - p.size * 0.3, p.size * 0.2, p.size * 0.32, -0.3, 0, Math.PI * 2);
+                this.ctx.fill();
+              } else if (p.type === 'firework') {
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                this.ctx.fillStyle = p.color;
+                this.ctx.shadowColor = p.color;
+                this.ctx.shadowBlur = 8;
+                this.ctx.fill();
+              } else if (p.type === 'bubble') {
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                this.ctx.fillStyle = p.color;
+                this.ctx.fill();
+              } else {
+                // 四角星芒
+                this.ctx.translate(p.x, p.y);
+                this.ctx.fillStyle = p.color;
+                this.ctx.beginPath();
+                const s = p.size;
+                this.ctx.moveTo(0, -s);
+                this.ctx.quadraticCurveTo(0, 0, s, 0);
+                this.ctx.quadraticCurveTo(0, 0, 0, s);
+                this.ctx.quadraticCurveTo(0, 0, -s, 0);
+                this.ctx.quadraticCurveTo(0, 0, 0, -s);
+                this.ctx.fill();
+              }
+              this.ctx.restore();
+            }
+
+            if (this.particles.length > 0) {
+              this.animId = requestAnimationFrame(step);
+            } else {
+              this.animId = null;
+            }
+          };
+          this.animId = requestAnimationFrame(step);
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         3. 海灘垃圾圖鑑 (10 種原創向量 SVG，大/中/小體積對應 30/20/10 分)
+         ------------------------------------------------------------------------ */
+      const TRASH_CATALOG = [
+        // ================= 大型垃圾 (+30 分) =================
+        {
+          id: 'styrofoam',
+          name: '保麗龍箱',
+          sizeTier: 'large',
+          points: 30,
+          basePx: 64,
+          svg: `
+            <svg viewBox="0 0 80 64" width="100%" height="100%" aria-hidden="true">
+              <path d="M8 18 L66 12 L74 22 L70 52 L14 58 L6 46 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M8 18 L66 12 L74 22 L16 28 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M16 28 L74 22 L70 52 L14 58 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M8 18 L16 28 L14 58 L6 46 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="26" cy="36" r="2" fill="#cbd5e1"/><circle cx="38" cy="43" r="1.8" fill="#cbd5e1"/>
+              <circle cx="54" cy="33" r="2.2" fill="#cbd5e1"/><circle cx="60" cy="45" r="1.8" fill="#cbd5e1"/>
+              <circle cx="28" cy="49" r="1.6" fill="#cbd5e1"/><circle cx="46" cy="20" r="1.7" fill="#e2e8f0"/>
+              <path d="M46 38 Q52 34 57 40" stroke="#94a3b8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            </svg>`
+        },
+        {
+          id: 'lunchbox',
+          name: '紙類餐盒',
+          sizeTier: 'large',
+          points: 30,
+          basePx: 60,
+          svg: `
+            <svg viewBox="0 0 80 64" width="100%" height="100%" aria-hidden="true">
+              <path d="M12 24 L68 20 L63 54 L17 56 Z" fill="#e7d3b1" stroke="#926c42" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M8 22 L64 14 L72 26 L16 32 Z" fill="#f7ebd6" stroke="#926c42" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M22 25 L58 20" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6 4" opacity="0.7"/>
+              <path d="M36 16 L40 55" stroke="#d97706" stroke-width="2.6" opacity="0.85"/>
+              <ellipse cx="52" cy="42" rx="6" ry="3.5" fill="#c7a26d" opacity="0.55"/>
+            </svg>`
+        },
+        {
+          id: 'fishingnet',
+          name: '廢棄漁網',
+          sizeTier: 'large',
+          points: 30,
+          basePx: 64,
+          svg: `
+            <svg viewBox="0 0 84 66" width="100%" height="100%" aria-hidden="true">
+              <path d="M12 30 C16 12 44 8 64 16 C78 22 76 48 58 54 C38 62 10 54 12 30 Z" fill="rgba(15, 118, 110, 0.28)" stroke="#115e59" stroke-width="2.4" stroke-dasharray="5 3"/>
+              <path d="M20 20 L58 52 M34 14 L68 42 M16 36 L44 56 M56 15 L22 50 M70 24 L38 56 M40 13 L14 38" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="58" cy="24" r="9" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+              <circle cx="55" cy="21" r="2.5" fill="#ffedd5" opacity="0.8"/>
+              <path d="M8 42 C18 48 24 38 30 46" stroke="#a16207" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>`
+        },
+
+        // ================= 中型垃圾 (+20 分) =================
+        {
+          id: 'petbottle',
+          name: '保特瓶',
+          sizeTier: 'medium',
+          points: 20,
+          basePx: 50,
+          svg: `
+            <svg viewBox="0 0 46 84" width="100%" height="100%" aria-hidden="true">
+              <rect x="16" y="4" width="14" height="8" rx="2.5" fill="#0284c7" stroke="#075985" stroke-width="2"/>
+              <path d="M18 12 L28 12 L34 24 L36 74 C36 78 33 80 23 80 C13 80 10 78 10 74 L12 24 Z" fill="rgba(224, 242, 254, 0.88)" stroke="#0284c7" stroke-width="2.3" stroke-linejoin="round"/>
+              <rect x="11" y="37" width="24" height="20" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width="1.8"/>
+              <line x1="15" y1="45" x2="31" y2="45" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="17" y1="51" x2="29" y2="51" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+              <path d="M16 25 L15 34 M15 61 L16 72" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+              <path d="M13 66 Q23 63 33 66" stroke="#7dd3fc" stroke-width="1.8" fill="none"/>
+            </svg>`
+        },
+        {
+          id: 'plasticbag',
+          name: '塑膠袋',
+          sizeTier: 'medium',
+          points: 20,
+          basePx: 52,
+          svg: `
+            <svg viewBox="0 0 72 78" width="100%" height="100%" aria-hidden="true">
+              <path d="M18 8 C22 8 24 18 25 24 L47 24 C48 18 50 8 54 8 C59 8 61 18 60 28 C64 42 66 58 60 68 C46 74 26 74 12 68 C6 58 8 42 12 28 C11 18 13 8 18 8 Z" fill="rgba(255, 255, 255, 0.9)" stroke="#e11d48" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M18 28 L16 68 M30 25 L30 71 M42 25 L42 71 M54 28 L56 68" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+              <path d="M22 44 Q36 52 50 42" stroke="#cbd5e1" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>`
+        },
+        {
+          id: 'drinkcup',
+          name: '飲料杯',
+          sizeTier: 'medium',
+          points: 20,
+          basePx: 48,
+          svg: `
+            <svg viewBox="0 0 64 78" width="100%" height="100%" aria-hidden="true">
+              <path d="M36 22 L46 4 L52 7 L42 24" fill="#10b981" stroke="#065f46" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M14 24 L50 24 L44 70 C43.5 73 20.5 73 20 70 Z" fill="rgba(255, 251, 235, 0.9)" stroke="#78716c" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M18 52 L46 52 L44 69 C43 71 21 71 20 69 Z" fill="#d6a063" opacity="0.82"/>
+              <circle cx="26" cy="65" r="2.6" fill="#451a03"/><circle cx="34" cy="66" r="2.6" fill="#451a03"/><circle cx="39" cy="63" r="2.4" fill="#451a03"/>
+              <path d="M11 24 C11 14 53 14 53 24 Z" fill="rgba(255,255,255,0.88)" stroke="#64748b" stroke-width="2.2"/>
+              <rect x="10" y="22" width="44" height="5" rx="2.5" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            </svg>`
+        },
+        {
+          id: 'flipflop',
+          name: '漂流拖鞋',
+          sizeTier: 'medium',
+          points: 20,
+          basePx: 48,
+          svg: `
+            <svg viewBox="0 0 54 84" width="100%" height="100%" aria-hidden="true">
+              <path d="M27 5 C41 5 48 18 46 36 C44 54 42 78 27 79 C13 79 10 62 10 46 C10 30 9 5 27 5 Z" fill="#fb7185" stroke="#9f1239" stroke-width="2.4"/>
+              <path d="M27 11 C36 11 41 21 40 36 C38 51 37 71 27 72 C17 72 16 58 16 45 C16 32 15 11 27 11 Z" fill="#ffe4e6" opacity="0.55"/>
+              <path d="M13 42 Q27 18 42 40" fill="none" stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M27 25 L27 17" stroke="#0369a1" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="27" cy="24" r="3" fill="#e0f2fe"/>
+            </svg>`
+        },
+
+        // ================= 小型垃圾 (+10 分) =================
+        {
+          id: 'sodacan',
+          name: '壓扁鋁罐',
+          sizeTier: 'small',
+          points: 10,
+          basePx: 38,
+          svg: `
+            <svg viewBox="0 0 52 64" width="100%" height="100%" aria-hidden="true">
+              <path d="M12 12 L40 12 L37 30 L42 44 L38 54 L14 54 L10 42 L16 28 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.4" stroke-linejoin="round"/>
+              <ellipse cx="26" cy="12" rx="14" ry="4.5" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+              <ellipse cx="26" cy="54" rx="12" ry="3.5" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+              <path d="M16 28 L37 30 M12 41 L40 43" stroke="#fecaca" stroke-width="2.2" stroke-linecap="round"/>
+              <ellipse cx="28" cy="12" rx="4" ry="1.8" fill="#475569"/>
+            </svg>`
+        },
+        {
+          id: 'strawlid',
+          name: '吸管與杯蓋',
+          sizeTier: 'small',
+          points: 10,
+          basePx: 36,
+          svg: `
+            <svg viewBox="0 0 64 56" width="100%" height="100%" aria-hidden="true">
+              <ellipse cx="28" cy="36" rx="20" ry="11" fill="rgba(255,255,255,0.9)" stroke="#475569" stroke-width="2.2"/>
+              <ellipse cx="28" cy="34" rx="13" ry="6" fill="none" stroke="#94a3b8" stroke-width="1.8"/>
+              <path d="M26 34 L38 14 L56 18" fill="none" stroke="#f43f5e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M26 34 L38 14 L56 18" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+            </svg>`
+        },
+        {
+          id: 'wrapper',
+          name: '零食包裝袋',
+          sizeTier: 'small',
+          points: 10,
+          basePx: 38,
+          svg: `
+            <svg viewBox="0 0 68 50" width="100%" height="100%" aria-hidden="true">
+              <path d="M8 10 L14 14 L54 12 L60 8 L58 42 L52 38 L14 40 L8 44 L10 27 Z" fill="#facc15" stroke="#a16207" stroke-width="2.3" stroke-linejoin="round"/>
+              <rect x="20" y="18" width="28" height="14" rx="4" fill="#ea580c" opacity="0.88"/>
+              <path d="M25 25 L43 25" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+              <path d="M16 16 L22 36 M48 15 L44 35" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+            </svg>`
+        }
+      ];
+
+      /* ------------------------------------------------------------------------
+         4. 關卡主題、環保等級、SDGs 知識與可愛小人外觀生成器
+         ------------------------------------------------------------------------ */
+      const LEVEL_THEMES = [
+        { theme: 'sunny', name: '陽光午后' },
+        { theme: 'sunset', name: '金色夕陽' },
+        { theme: 'dawn', name: '清晨薄霧' },
+        { theme: 'tropical', name: '夢幻珊瑚灣' }
+      ];
+
+      const ECO_TIPS = [
+        '每年有超過 800 萬噸塑膠垃圾流入海洋，自備環保杯與購物袋就能從源頭守護海龜與海洋生物！',
+        '保麗龍在海水中會碎裂成難以清除的微塑膠，選擇可重複使用的容器是落實 SDGs 目標 14 的關鍵一步。',
+        '廢棄漁網被稱為「幽靈漁具」，會持續纏繞海洋生物；支持海洋廢棄物回收再利用能大幅降低生態危機。',
+        '潔淨無塑的海洋不只守護珊瑚與魚群，更能帶動永續海洋觀光，讓每一次航行都充滿笑聲！'
+      ];
+
+      const CRUISE_QUOTES = [
+        '歡迎搭乘麗星郵輪！守護潔淨海洋～',
+        '嗚——！向最棒的淨灘英雄致敬！',
+        '船上已全面減塑，一起愛護藍色地球！',
+        '海灘越乾淨，越多旅客想來搭郵輪觀光喔！',
+        'SDGs 目標 14：讓我們共同保育海洋生態！'
+      ];
+
+      /** 可愛小人隨機造型配色（草帽、環保袋、小行李箱、豐富衣著） */
+      const PASSENGER_STYLES = [
+        { shirt: '#ef4444', shorts: '#1d4ed8', hair: '#3b2414', skin: '#ffdbb4', hat: true, item: 'suitcase' },
+        { shirt: '#0ea5e9', shorts: '#f59e0b', hair: '#1e293b', skin: '#f5cfa0', hat: false, item: 'ecobag' },
+        { shirt: '#10b981', shorts: '#0f766e', hair: '#78350f', skin: '#ffe0bd', hat: true, item: 'ecobag' },
+        { shirt: '#f59e0b', shorts: '#0369a1', hair: '#292524', skin: '#ffdbb4', hat: false, item: 'suitcase' },
+        { shirt: '#ec4899', shorts: '#4f46e5', hair: '#451a03', skin: '#fde2c4', hat: true, item: 'camera' },
+        { shirt: '#8b5cf6', shorts: '#0d9488', hair: '#1f2937', skin: '#f5cfa0', hat: false, item: 'ecobag' },
+        { shirt: '#06b6d4', shorts: '#e11d48', hair: '#573218', skin: '#ffe0bd', hat: true, item: 'suitcase' }
+      ];
+
+      /** 產生完整可愛小人 SVG（用於岸邊與走路登船） */
+      function buildPassengerSVG(style) {
+        const hatSVG = style.hat
+          ? `<ellipse cx="26" cy="11" rx="14" ry="3.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.4"/>
+             <path d="M18,11 C19,4 33,4 34,11 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.3"/>
+             <path d="M18.5,10 L33.5,10" stroke="#ef4444" stroke-width="2"/>`
+          : `<path d="M17,15 C17,6 35,6 35,15 C32,11 20,11 17,15 Z" fill="${style.hair}"/>`;
+
+        let propSVG = '';
+        if (style.item === 'suitcase') {
+          propSVG = `
+            <line x1="10" y1="36" x2="10" y2="44" stroke="#475569" stroke-width="1.8"/>
+            <rect x="4" y="42" width="12" height="15" rx="2.5" fill="#f97316" stroke="#9a3412" stroke-width="1.5"/>
+            <line x1="7" y1="45" x2="7" y2="54" stroke="#fed7aa" stroke-width="1.4"/>
+            <line x1="13" y1="45" x2="13" y2="54" stroke="#fed7aa" stroke-width="1.4"/>
+            <circle cx="6.5" cy="58" r="1.7" fill="#1e293b"/>
+            <circle cx="13.5" cy="58" r="1.7" fill="#1e293b"/>`;
+        } else if (style.item === 'ecobag') {
+          propSVG = `
+            <path d="M9,37 C9,32 15,32 15,37" stroke="#047857" stroke-width="1.8" fill="none"/>
+            <rect x="6" y="37" width="12" height="13" rx="2" fill="#34d399" stroke="#065f46" stroke-width="1.4"/>
+            <circle cx="12" cy="43.5" r="2.8" fill="#fef08a"/>`;
+        } else {
+          propSVG = `
+            <rect x="21" y="30" width="10" height="7" rx="1.5" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+            <circle cx="26" cy="33.5" r="2" fill="#38bdf8"/>`;
+        }
+
+        return `
+          <svg viewBox="0 0 52 64" width="100%" height="100%" aria-hidden="true">
+            <!-- 腳底淡影 -->
+            <ellipse cx="26" cy="60" rx="11" ry="3" fill="rgba(120, 78, 30, 0.25)"/>
+            <!-- 配件（行李箱/環保袋） -->
+            ${propSVG}
+            <!-- 左腳 -->
+            <g class="person-leg-l">
+              <line x1="22" y1="44" x2="21" y2="57" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="22" cy="58" rx="3.8" ry="2.2" fill="#0f172a"/>
+            </g>
+            <!-- 右腳 -->
+            <g class="person-leg-r">
+              <line x1="30" y1="44" x2="31" y2="57" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="32" cy="58" rx="3.8" ry="2.2" fill="#0f172a"/>
+            </g>
+            <!-- 短褲 -->
+            <rect x="18" y="39" width="16" height="9" rx="3" fill="${style.shorts}"/>
+            <!-- 左手 -->
+            <line x1="18" y1="29" x2="13" y2="38" stroke="${style.skin}" stroke-width="4" stroke-linecap="round"/>
+            <!-- 右手（待命時揮手） -->
+            <g class="person-arm-wave">
+              <line x1="34" y1="29" x2="43" y2="19" stroke="${style.skin}" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="44" cy="18" r="2.4" fill="${style.skin}"/>
+            </g>
+            <!-- 上衣身體 -->
+            <rect x="17" y="25" width="18" height="17" rx="6" fill="${style.shirt}" stroke="rgba(0,0,0,0.16)" stroke-width="1.2"/>
+            <!-- 圓潤笑臉頭 -->
+            <circle cx="26" cy="17" r="9" fill="${style.skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1.2"/>
+            <!-- 眼睛與微笑 -->
+            <circle cx="23" cy="16.5" r="1.3" fill="#1e293b"/>
+            <circle cx="29" cy="16.5" r="1.3" fill="#1e293b"/>
+            <path d="M23.5,20 Q26,22.5 28.5,20" stroke="#9a3412" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+            <!-- 腮紅 -->
+            <circle cx="20.5" cy="18.8" r="1.4" fill="#fb7185" opacity="0.5"/>
+            <circle cx="31.5" cy="18.8" r="1.4" fill="#fb7185" opacity="0.5"/>
+            <!-- 頭髮或草帽 -->
+            ${hatSVG}
+          </svg>`;
+      }
+
+      /** 產生郵輪頂層觀景甲板上的迷你揮手小人 SVG */
+      function buildDeckMiniSVG(style) {
+        const hat = style.hat
+          ? `<ellipse cx="14" cy="5.5" rx="8" ry="2.2" fill="#fde047" stroke="#ca8a04" stroke-width="1"/>`
+          : `<path d="M8,8 C8,2 20,2 20,8 Z" fill="${style.hair}"/>`;
+        return `
+          <svg viewBox="0 0 28 34" width="100%" height="100%" aria-hidden="true">
+            <line x1="20" y1="19" x2="26" y2="10" stroke="${style.skin}" stroke-width="3" stroke-linecap="round"/>
+            <line x1="8" y1="19" x2="3" y2="12" stroke="${style.skin}" stroke-width="3" stroke-linecap="round"/>
+            <rect x="8" y="16" width="12" height="16" rx="4" fill="${style.shirt}"/>
+            <circle cx="14" cy="10" r="6" fill="${style.skin}"/>
+            <circle cx="12" cy="9.5" r="1" fill="#1e293b"/>
+            <circle cx="16" cy="9.5" r="1" fill="#1e293b"/>
+            ${hat}
+          </svg>`;
+      }
+
+      /** 環保成績等級評定（依據 50 件垃圾清除進度） */
+      function evaluateGrade(collectedCount, totalCount) {
+        const ratio = totalCount > 0 ? collectedCount / totalCount : 0;
+        if (ratio >= 1) {
+          return {
+            letter: 'S',
+            title: '海洋守護神',
+            stars: '★★★★★',
+            badgeClass: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white'
+          };
+        }
+        if (ratio >= 0.72) {
+          return {
+            letter: 'A',
+            title: '減塑達人',
+            stars: '★★★★☆',
+            badgeClass: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white'
+          };
+        }
+        if (ratio >= 0.4) {
+          return {
+            letter: 'B',
+            title: '淨灘小尖兵',
+            stars: '★★★☆☆',
+            badgeClass: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white'
+          };
+        }
+        if (ratio >= 0.14) {
+          return {
+            letter: 'B-',
+            title: '沙灘清理員',
+            stars: '★★☆☆☆',
+            badgeClass: 'bg-sky-200 text-sky-900'
+          };
+        }
+        return {
+          letter: 'C',
+          title: '海洋見習生',
+          stars: '★☆☆☆☆',
+          badgeClass: 'bg-slate-200 text-slate-700'
+        };
+      }
+
+      /* ------------------------------------------------------------------------
+         5. 全域遊戲狀態與 DOM 快取
+         ------------------------------------------------------------------------ */
+      const TOTAL_TRASH = 50;
+      const MAX_DECK_VISIBLE = 12;
+      const MAX_SHORE_WAITING = 8;
+
+      const GameState = {
+        level: 1,
+        levelScore: 0,
+        totalScore: 0,
+        collected: 0,
+        boardedTotal: 0,
+        lastGradeLetter: 'C',
+        countsByTier: { large: 0, medium: 0, small: 0 },
+        hintHidden: false
+      };
+
+      const DOM = {
+        body: document.body,
+        trashLayer: document.getElementById('trash-layer'),
+        passengerLayer: document.getElementById('passenger-layer'),
+        pierAssembly: document.getElementById('pier-assembly'),
+        gangway: document.getElementById('cruise-gangway'),
+        ship: document.getElementById('star-cruise'),
+        shipBubble: document.getElementById('cruise-bubble'),
+        funnelSteam: document.getElementById('funnel-steam'),
+        deckPassengers: document.getElementById('deck-passengers'),
+        wpPierStart: document.getElementById('wp-pier-start'),
+        wpPierEnd: document.getElementById('wp-pier-end'),
+        wpShipDoor: document.getElementById('wp-ship-door'),
+        // 控制列與 HUD
+        boardedCountDisplay: document.getElementById('boarded-count-display'),
+        btnHorn: document.getElementById('btn-cruise-horn'),
+        btnBoard: document.getElementById('btn-cruise-board'),
+        btnSail: document.getElementById('btn-cruise-sail'),
+        sailBtnLabel: document.getElementById('sail-btn-label'),
+        levelText: document.getElementById('level-text'),
+        scoreDisplay: document.getElementById('score-display'),
+        totalScoreRow: document.getElementById('total-score-row'),
+        totalScoreDisplay: document.getElementById('total-score-display'),
+        progressText: document.getElementById('progress-text'),
+        progressBar: document.getElementById('progress-bar'),
+        gradeLetter: document.getElementById('grade-letter'),
+        gradeTitle: document.getElementById('grade-title'),
+        gradeStars: document.getElementById('grade-stars'),
+        soundToggle: document.getElementById('sound-toggle'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        hintToast: document.getElementById('hint-toast'),
+        // 說明彈窗
+        legendBtn: document.getElementById('legend-btn'),
+        legendModal: document.getElementById('legend-modal'),
+        closeLegendBtn: document.getElementById('close-legend-btn'),
+        legendOkBtn: document.getElementById('legend-ok-btn'),
+        // 任務成功彈窗
+        victoryModal: document.getElementById('victory-modal'),
+        victorySubtitle: document.getElementById('victory-subtitle'),
+        modalLevelScore: document.getElementById('modal-level-score'),
+        modalTotalScore: document.getElementById('modal-total-score'),
+        modalGrade: document.getElementById('modal-grade'),
+        modalBoardedCount: document.getElementById('modal-boarded-count'),
+        statLarge: document.getElementById('stat-large'),
+        statMedium: document.getElementById('stat-medium'),
+        statSmall: document.getElementById('stat-small'),
+        ecoTipText: document.getElementById('eco-tip-text'),
+        nextLevelBtn: document.getElementById('next-level-btn'),
+        restartBtn: document.getElementById('restart-btn')
+      };
+
+      /* ------------------------------------------------------------------------
+         6. 麗星郵輪與小人登船控制器 (CruiseSystem)
+         ------------------------------------------------------------------------ */
+      const CruiseSystem = {
+        mode: 'docked', // 'docked' | 'cruising' | 'docking'
+        shipX: 0,
+        cruiseDir: 1,
+        quoteIndex: 0,
+        bubbleTimer: null,
+        lightTimer: null,
+        cheerTimer: null,
+        steamInterval: null,
+        cruisePartyCounter: 0,
+        shorePeople: [], // { id, el, style, isBoarding, slotIndex }
+        nextPersonId: 1,
+        animId: null,
+        lastFrameTime: 0,
+
+        /** 計算靠岸時麗星郵輪左側應對齊的像素 X 座標（緊接空橋右側） */
+        getDockedShipX() {
+          const pierRect = DOM.pierAssembly.getBoundingClientRect();
+          const gangwayWidth = DOM.gangway.offsetWidth || 38;
+          // 讓郵輪船側登船門（約在船寬 11% 處）正好接合空橋右端
+          const shipW = DOM.ship.offsetWidth || 260;
+          return pierRect.left + gangwayWidth - shipW * 0.085;
+        },
+
+        /** 套用船身水平位置 */
+        applyShipTransform() {
+          DOM.ship.style.transform = `translate3d(${this.shipX.toFixed(1)}px, -86%, 0)`;
+        },
+
+        /** 初始化靠岸狀態與初始 4 名岸邊小人 */
+        init() {
+          this.mode = 'docked';
+          this.shipX = this.getDockedShipX();
+          this.applyShipTransform();
+          DOM.gangway.classList.remove('retracted');
+          DOM.ship.classList.remove('cruising');
+          DOM.sailBtnLabel.textContent = '出航巡遊';
+
+          // 監聽視窗縮放，靠岸時保持與碼頭空橋無縫密合
+          window.addEventListener('resize', () => {
+            if (this.mode === 'docked') {
+              this.shipX = this.getDockedShipX();
+              this.applyShipTransform();
+            }
+          });
+
+          // 啟動持續巡航/靠岸動畫迴圈
+          this.lastFrameTime = performance.now();
+          const loop = (now) => {
+            const dt = Math.min((now - this.lastFrameTime) / 1000, 0.06);
+            this.lastFrameTime = now;
+            this.updateVesselMotion(dt);
+            this.animId = requestAnimationFrame(loop);
+          };
+          this.animId = requestAnimationFrame(loop);
+
+          // 初始安排 4 位可愛旅客在岸邊碼頭旁等候登船
+          this.resetShorePeople(4);
+        },
+
+        /** 每幀更新麗星郵輪海上巡航或平滑回航靠岸位置 */
+        updateVesselMotion(dt) {
+          const w = window.innerWidth;
+          const shipW = DOM.ship.offsetWidth || 260;
+          const dockX = this.getDockedShipX();
+
+          if (this.mode === 'cruising') {
+            const speed = Math.max(46, w * 0.055);
+            const minX = Math.max(8, dockX - w * 0.14);
+            const maxX = Math.max(minX + 60, w - shipW - 12);
+
+            this.shipX += this.cruiseDir * speed * dt;
+            if (this.shipX >= maxX) {
+              this.shipX = maxX;
+              this.cruiseDir = -1;
+            } else if (this.shipX <= minX) {
+              this.shipX = minX;
+              this.cruiseDir = 1;
+            }
+            this.applyShipTransform();
+
+            // 巡遊時定期冒蒸氣並釋放慶祝氣球彩帶
+            this.cruisePartyCounter += dt;
+            if (this.cruisePartyCounter >= 2.2) {
+              this.cruisePartyCounter = 0;
+              this.emitSteam(2);
+              const rect = DOM.ship.getBoundingClientRect();
+              ParticleSystem.launchCruiseParty(rect.left + rect.width * 0.5, rect.top + rect.height * 0.35, true);
+            }
+          } else if (this.mode === 'docking') {
+            const diff = dockX - this.shipX;
+            if (Math.abs(diff) <= 2.5) {
+              this.shipX = dockX;
+              this.mode = 'docked';
+              DOM.ship.classList.remove('cruising');
+              DOM.gangway.classList.remove('retracted');
+              DOM.sailBtnLabel.textContent = '出航巡遊';
+              SoundEngine.playShipBell();
+              this.showSpeech('麗星郵輪已靠岸！空橋就緒，歡迎登船～', 3200);
+            } else {
+              const step = Math.sign(diff) * Math.max(85, Math.abs(diff) * 2.8) * dt;
+              this.shipX += Math.abs(step) > Math.abs(diff) ? diff : step;
+            }
+            this.applyShipTransform();
+          }
+        },
+
+        /** 切換「出航巡遊」與「靠岸登船」 */
+        toggleSailing() {
+          if (this.mode === 'docked') {
+            this.mode = 'cruising';
+            this.cruiseDir = 1;
+            this.cruisePartyCounter = 1.4;
+            DOM.gangway.classList.add('retracted');
+            DOM.ship.classList.add('cruising');
+            DOM.sailBtnLabel.textContent = '靠岸登船';
+            SoundEngine.playShipHorn();
+            this.emitSteam(4);
+            this.triggerLightShow(3200);
+            this.triggerDeckCheer(3000);
+            this.showSpeech('麗星郵輪起航巡遊囉！一起欣賞潔淨海景～', 3400);
+
+            const rect = DOM.ship.getBoundingClientRect();
+            ParticleSystem.launchCruiseParty(rect.left + rect.width * 0.5, rect.top + rect.height * 0.3, true);
+          } else if (this.mode === 'cruising') {
+            this.mode = 'docking';
+            DOM.sailBtnLabel.textContent = '靠岸中...';
+            SoundEngine.playShipBell();
+            this.showSpeech('正在優雅航回碼頭，請稍候登船～', 2200);
+          }
+        },
+
+        /** 點擊郵輪或「📢 鳴笛」按鈕：鳴笛 + 蒸氣 + 燈光秀 + 歡呼 + 輪替環保語錄 */
+        triggerHornInteraction(customQuote) {
+          SoundEngine.playShipHorn();
+          this.emitSteam(5);
+          this.triggerLightShow(2800);
+          this.triggerDeckCheer(2500);
+
+          const quote = customQuote || CRUISE_QUOTES[this.quoteIndex % CRUISE_QUOTES.length];
+          this.quoteIndex += 1;
+          this.showSpeech(quote, 3400);
+
+          const rect = DOM.ship.getBoundingClientRect();
+          ParticleSystem.launchCruiseParty(rect.left + rect.width * 0.5, rect.top + rect.height * 0.28, false);
+        },
+
+        /** 煙囪噴出多顆可愛白色蒸氣圈 */
+        emitSteam(count) {
+          for (let i = 0; i < count; i++) {
+            setTimeout(() => {
+              const puff = document.createElement('span');
+              puff.className = 'steam-puff';
+              puff.style.left = `${(Math.random() - 0.5) * 8}px`;
+              DOM.funnelSteam.appendChild(puff);
+              setTimeout(() => {
+                if (puff.parentNode) puff.parentNode.removeChild(puff);
+              }, 1700);
+            }, i * 190);
+          }
+        },
+
+        /** 船身舷窗與彩燈閃爍秀 */
+        triggerLightShow(durationMs) {
+          DOM.ship.classList.add('light-show');
+          clearTimeout(this.lightTimer);
+          this.lightTimer = setTimeout(() => {
+            DOM.ship.classList.remove('light-show');
+          }, durationMs);
+        },
+
+        /** 頂層甲板小人歡呼跳躍 */
+        triggerDeckCheer(durationMs) {
+          DOM.ship.classList.add('cheering');
+          clearTimeout(this.cheerTimer);
+          this.cheerTimer = setTimeout(() => {
+            DOM.ship.classList.remove('cheering');
+          }, durationMs);
+        },
+
+        /** 顯示郵輪對話氣泡 */
+        showSpeech(text, durationMs = 3200) {
+          DOM.shipBubble.textContent = text;
+          DOM.shipBubble.classList.add('visible');
+          clearTimeout(this.bubbleTimer);
+          this.bubbleTimer = setTimeout(() => {
+            DOM.shipBubble.classList.remove('visible');
+          }, durationMs);
+        },
+
+        /** 重設岸邊等候小人（開局或新關卡） */
+        resetShorePeople(count) {
+          this.shorePeople.forEach((p) => {
+            if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
+          });
+          this.shorePeople = [];
+          for (let i = 0; i < count; i++) {
+            this.spawnShorePerson(false);
+          }
+        },
+
+        /** 取得一個岸邊空位百分比座標（位於碼頭入口附近、上半部海灘邊緣 47.5% ~ 51.5%，不遮擋下半部垃圾） */
+        pickShorePosition() {
+          const usedSlots = new Set(this.shorePeople.filter((p) => !p.isBoarding).map((p) => p.slotIndex));
+          // 8 個沿著沙灘海岸線與木棧道旁排列的待機位置
+          const slots = [
+            { x: 6, y: 50.8 },
+            { x: 11.5, y: 51.2 },
+            { x: 16.5, y: 51.4 },
+            { x: 21.5, y: 51.2 },
+            { x: 8.5, y: 49.0 },
+            { x: 14, y: 49.4 },
+            { x: 19, y: 49.2 },
+            { x: 25.5, y: 51.0 }
+          ];
+          let slotIndex = slots.findIndex((_, idx) => !usedSlots.has(idx));
+          if (slotIndex === -1) slotIndex = Math.floor(Math.random() * slots.length);
+          const base = slots[slotIndex];
+          return {
+            slotIndex,
+            x: base.x + (Math.random() - 0.5) * 1.4,
+            y: base.y + (Math.random() - 0.5) * 0.6
+          };
+        },
+
+        /** 生成一位可愛岸邊小人（walkIn = true 時從畫面左側走進岸邊） */
+        spawnShorePerson(walkIn) {
+          const waitingCount = this.shorePeople.filter((p) => !p.isBoarding).length;
+          if (waitingCount >= MAX_SHORE_WAITING) return null;
+
+          const style = PASSENGER_STYLES[Math.floor(Math.random() * PASSENGER_STYLES.length)];
+          const pos = this.pickShorePosition();
+          const id = this.nextPersonId++;
+
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'shore-person idle';
+          el.setAttribute('aria-label', '點擊小人安排登上麗星郵輪');
+          el.title = '點我登上麗星郵輪！';
+          el.innerHTML = `<div class="person-svg-wrap">${buildPassengerSVG(style)}</div>`;
+
+          const personObj = {
+            id,
+            el,
+            style,
+            isBoarding: false,
+            slotIndex: pos.slotIndex
+          };
+
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.requestBoardPerson(personObj);
+          });
+
+          DOM.passengerLayer.appendChild(el);
+          this.shorePeople.push(personObj);
+
+          if (walkIn) {
+            // 從畫面左側走進岸邊等候區
+            el.classList.remove('idle');
+            el.classList.add('walking');
+            el.style.left = `-3%`;
+            el.style.top = `${pos.y}%`;
+            // 強制重繪後平滑走入
+            void el.offsetWidth;
+            el.style.transition = 'left 1.3s linear, top 1.3s linear';
+            el.style.left = `${pos.x}%`;
+            el.style.top = `${pos.y}%`;
+            this.attachPersonBubble(el, '海灘好乾淨！', 2200);
+            setTimeout(() => {
+              if (!personObj.isBoarding) {
+                el.style.transition = '';
+                el.classList.remove('walking');
+                el.classList.add('idle');
+              }
+            }, 1350);
+          } else {
+            el.style.left = `${pos.x}%`;
+            el.style.top = `${pos.y}%`;
+          }
+
+          return personObj;
+        },
+
+        /** 在小人頭上顯示可愛短對話氣泡 */
+        attachPersonBubble(el, text, durationMs = 1500) {
+          const existing = el.querySelector('.person-bubble');
+          if (existing) existing.remove();
+          const b = document.createElement('span');
+          b.className = 'person-bubble';
+          b.textContent = text;
+          el.appendChild(b);
+          setTimeout(() => {
+            if (b.parentNode) b.remove();
+          }, durationMs);
+        },
+
+        /** 點擊「🚶 安排登船」按鈕：派遣一位岸邊小人，若岸邊無人則立刻召喚一位走去登船 */
+        dispatchNextPassenger() {
+          if (this.mode !== 'docked') {
+            this.showSpeech('郵輪正在巡遊中，請先點「靠岸登船」再安排旅客喔！', 3200);
+            DOM.btnSail.classList.remove('pulse-ring');
+            void DOM.btnSail.offsetWidth;
+            DOM.btnSail.classList.add('pulse-ring');
+            return;
+          }
+
+          let candidate = this.shorePeople.find((p) => !p.isBoarding);
+          if (!candidate) {
+            candidate = this.spawnShorePerson(false);
+          }
+          if (candidate) {
+            this.requestBoardPerson(candidate);
+          }
+        },
+
+        /** 執行小人沿「沙灘 → 木棧道碼頭 → 登船空橋 → 麗星郵輪」登船動畫 */
+        requestBoardPerson(person) {
+          if (!person || person.isBoarding) return;
+
+          // 若郵輪未靠岸，友善提示先讓郵輪靠岸
+          if (this.mode !== 'docked') {
+            this.attachPersonBubble(person.el, '等郵輪靠岸喔！', 1800);
+            this.showSpeech('請先點「⚓ 靠岸登船」，再讓我上船喔！', 2800);
+            DOM.btnSail.classList.remove('pulse-ring');
+            void DOM.btnSail.offsetWidth;
+            DOM.btnSail.classList.add('pulse-ring');
+            return;
+          }
+
+          person.isBoarding = true;
+          const el = person.el;
+          el.classList.remove('idle');
+          el.classList.add('boarding', 'walking');
+
+          const cheerTexts = ['🎉 登船去！', '🚢 出發囉！', '好期待！'];
+          this.attachPersonBubble(el, cheerTexts[Math.floor(Math.random() * cheerTexts.length)], 2200);
+
+          // 取得目前像素座標與路徑關鍵點
+          const curRect = el.getBoundingClientRect();
+          const p0 = { x: curRect.left + curRect.width / 2, y: curRect.bottom };
+
+          const wp1Rect = DOM.wpPierStart.getBoundingClientRect();
+          const wp2Rect = DOM.wpPierEnd.getBoundingClientRect();
+          const wp3Rect = DOM.wpShipDoor.getBoundingClientRect();
+
+          const waypoints = [
+            { x: wp1Rect.left, y: wp1Rect.top }, // 1. 走到木棧道入口
+            { x: wp2Rect.left, y: wp2Rect.top }, // 2. 沿木棧道走到碼頭端
+            { x: wp3Rect.left, y: wp3Rect.top }  // 3. 走過登船空橋進入船艙
+          ];
+
+          // 轉為像素定位以便平滑多段行走
+          el.style.transition = 'none';
+          el.style.left = `${p0.x}px`;
+          el.style.top = `${p0.y}px`;
+
+          let currentPoint = p0;
+          let segIndex = 0;
+
+          const walkNextSegment = () => {
+            if (segIndex >= waypoints.length) {
+              this.completeBoarding(person);
+              return;
+            }
+            // 若走到一半玩家點了出航，安全直接完成登船避免小人停在海上
+            const target = waypoints[segIndex];
+            const dist = Math.hypot(target.x - currentPoint.x, target.y - currentPoint.y);
+            const duration = Math.max(320, Math.min(950, dist * 5.2));
+
+            // 沿空橋與進艙時稍微縮小，呈現自然遠近透視感
+            const scaleVal = segIndex === 0 ? 0.96 : segIndex === 1 ? 0.84 : 0.72;
+            const opacityVal = segIndex === 2 ? 0.88 : 1;
+
+            void el.offsetWidth;
+            el.style.transition = `left ${duration}ms linear, top ${duration}ms linear, transform ${duration}ms ease, opacity ${duration}ms ease`;
+            el.style.left = `${target.x}px`;
+            el.style.top = `${target.y}px`;
+            el.style.transform = `translate(-50%, -90%) scale(${scaleVal})`;
+            el.style.opacity = String(opacityVal);
+
+            currentPoint = target;
+            segIndex += 1;
+            setTimeout(walkNextSegment, duration + 15);
+          };
+
+          requestAnimationFrame(walkNextSegment);
+        },
+
+        /** 小人成功登船後的獎勵、甲板現身與歡呼特效 */
+        completeBoarding(person) {
+          // 移除岸邊小人元素
+          if (person.el && person.el.parentNode) {
+            person.el.parentNode.removeChild(person.el);
+          }
+          this.shorePeople = this.shorePeople.filter((p) => p.id !== person.id);
+
+          // 登船人數 +1、播放登船音效、給予 +5 友善旅遊加分（不影響 0/50 垃圾進度）
+          GameState.boardedTotal += 1;
+          GameState.levelScore += 5;
+          GameState.totalScore += 5;
+          DOM.boardedCountDisplay.textContent = String(GameState.boardedTotal);
+          updateHUD();
+
+          SoundEngine.playBoarding();
+          this.triggerLightShow(1300);
+          this.triggerDeckCheer(1500);
+
+          // 在船身登船處顯示漂浮加分與星芒
+          const doorRect = DOM.wpShipDoor.getBoundingClientRect();
+          ParticleSystem.burst(doorRect.left, doorRect.top - 10, 'board');
+          showBonusFloat(doorRect.left + 12, doorRect.top - 26, '🚢 登船成功！友善旅遊 +5');
+
+          // 將該小人放到麗星郵輪頂層觀景甲板上揮手（最多顯示 12 位，超過則全體歡呼灑花）
+          if (DOM.deckPassengers.children.length < MAX_DECK_VISIBLE) {
+            const mini = document.createElement('div');
+            mini.className = 'deck-mini-person';
+            mini.style.animationDelay = `${(DOM.deckPassengers.children.length * 0.14).toFixed(2)}s`;
+            mini.innerHTML = buildDeckMiniSVG(person.style);
+            DOM.deckPassengers.appendChild(mini);
+          } else {
+            const shipRect = DOM.ship.getBoundingClientRect();
+            ParticleSystem.launchCruiseParty(shipRect.left + shipRect.width * 0.5, shipRect.top + 18, false);
+            this.showSpeech(`船上已有 ${GameState.boardedTotal} 位環保旅客熱情歡呼中！`, 2600);
+          }
+        },
+
+        /** 全部重新挑戰時清空甲板並重設岸邊旅客 */
+        resetAllForRestart() {
+          GameState.boardedTotal = 0;
+          DOM.boardedCountDisplay.textContent = '0';
+          DOM.deckPassengers.innerHTML = '';
+          this.mode = 'docked';
+          this.shipX = this.getDockedShipX();
+          this.applyShipTransform();
+          DOM.gangway.classList.remove('retracted');
+          DOM.ship.classList.remove('cruising');
+          DOM.sailBtnLabel.textContent = '出航巡遊';
+          this.resetShorePeople(4);
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         7. 50 件垃圾生成、點擊計分與關卡主控 (GameController)
+         ------------------------------------------------------------------------ */
+
+      /** 建立本關剛好 50 件垃圾清單（10 種各保底 3 件 + 20 件隨機，再洗牌） */
+      function buildFiftyTrashDeck() {
+        const deck = [];
+        TRASH_CATALOG.forEach((item) => {
+          for (let i = 0; i < 3; i++) deck.push(item);
+        });
+        while (deck.length < TOTAL_TRASH) {
+          deck.push(TRASH_CATALOG[Math.floor(Math.random() * TRASH_CATALOG.length)]);
+        }
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        return deck;
+      }
+
+      /** 生成 50 組隨機座標，嚴格限定在網頁下半部沙灘（Y: 54.5% ~ 94.5%, X: 4.5% ~ 95.5%） */
+      function generateBeachPositions(count) {
+        const positions = [];
+        const minX = 4.5;
+        const maxX = 95.5;
+        const minY = 54.5;
+        const maxY = 94.2;
+
+        for (let i = 0; i < count; i++) {
+          let bestPos = null;
+          let bestMinDist = -1;
+          for (let a = 0; a < 22; a++) {
+            const x = minX + Math.random() * (maxX - minX);
+            const y = minY + Math.random() * (maxY - minY);
+            let nearest = Infinity;
+            for (let p = 0; p < positions.length; p++) {
+              const dx = x - positions[p].x;
+              const dy = (y - positions[p].y) * 1.35;
+              const dist = Math.hypot(dx, dy);
+              if (dist < nearest) nearest = dist;
+            }
+            if (nearest >= 7.2) {
+              bestPos = { x, y };
+              break;
+            }
+            if (nearest > bestMinDist) {
+              bestMinDist = nearest;
+              bestPos = { x, y };
+            }
+          }
+          positions.push(bestPos);
+        }
+        return positions;
+      }
+
+      /** 渲染 50 個隨機角度與位置的垃圾 */
+      function spawnTrashItems() {
+        DOM.trashLayer.innerHTML = '';
+        const deck = buildFiftyTrashDeck();
+        const positions = generateBeachPositions(TOTAL_TRASH);
+        const fragment = document.createDocumentFragment();
+
+        deck.forEach((item, index) => {
+          const pos = positions[index];
+          const angle = Math.floor(Math.random() * 360);
+
+          const wrapper = document.createElement('button');
+          wrapper.type = 'button';
+          wrapper.className = 'trash-item spawn-in';
+          wrapper.setAttribute('aria-label', `${item.name}，${item.points}分`);
+          wrapper.style.left = `${pos.x.toFixed(2)}%`;
+          wrapper.style.top = `${pos.y.toFixed(2)}%`;
+          wrapper.style.animationDelay = `${Math.min(index * 10, 420)}ms`;
+
+          const baseZ = item.sizeTier === 'small' ? 34 : item.sizeTier === 'medium' ? 28 : 22;
+          wrapper.style.zIndex = String(baseZ + (index % 5));
+
+          const inner = document.createElement('div');
+          inner.className = 'trash-inner';
+          inner.style.width = `calc(${item.basePx}px * var(--trash-scale))`;
+          inner.style.height = `calc(${item.basePx}px * var(--trash-scale))`;
+          inner.style.transform = `rotate(${angle}deg)`;
+          inner.innerHTML = item.svg;
+
+          wrapper.appendChild(inner);
+          wrapper.addEventListener('click', () => handleTrashCollect(wrapper, item));
+          fragment.appendChild(wrapper);
+        });
+
+        DOM.trashLayer.appendChild(fragment);
+      }
+
+      /** 顯示垃圾漂浮得分標籤 */
+      function showFloatingScore(x, y, item) {
+        const el = document.createElement('div');
+        el.className = 'score-float text-xs sm:text-sm';
+        if (item.sizeTier === 'large') {
+          el.classList.add('bg-amber-500/95', 'text-white', 'border', 'border-amber-200');
+        } else if (item.sizeTier === 'medium') {
+          el.classList.add('bg-teal-500/95', 'text-white', 'border', 'border-teal-200');
+        } else {
+          el.classList.add('bg-sky-500/95', 'text-white', 'border', 'border-sky-200');
+        }
+        el.textContent = `${item.name} +${item.points}`;
+
+        const safeX = Math.max(68, Math.min(window.innerWidth - 68, x));
+        const safeY = Math.max(80, Math.min(window.innerHeight - 36, y));
+        el.style.left = `${safeX}px`;
+        el.style.top = `${safeY}px`;
+        document.body.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 1050);
+      }
+
+      /** 顯示登船彩蛋或新旅客到來的漂浮提示 */
+      function showBonusFloat(x, y, text) {
+        const el = document.createElement('div');
+        el.className = 'score-float text-xs sm:text-sm bg-indigo-600/95 text-white border border-amber-300';
+        el.textContent = text;
+        const safeX = Math.max(96, Math.min(window.innerWidth - 96, x));
+        const safeY = Math.max(80, Math.min(window.innerHeight - 40, y));
+        el.style.left = `${safeX}px`;
+        el.style.top = `${safeY}px`;
+        document.body.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 1100);
+      }
+
+      /** 點擊撿拾垃圾核心處理 */
+      function handleTrashCollect(element, item) {
+        if (element.dataset.collected === 'true') return;
+        element.dataset.collected = 'true';
+
+        if (!GameState.hintHidden && DOM.hintToast) {
+          GameState.hintHidden = true;
+          DOM.hintToast.style.opacity = '0';
+        }
+
+        const rect = element.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        SoundEngine.playPickup(item.points);
+        ParticleSystem.burst(cx, cy, item.sizeTier);
+        showFloatingScore(cx, cy, item);
+
+        element.classList.remove('spawn-in');
+        element.classList.add('collected');
+        setTimeout(() => {
+          if (element.parentNode) element.parentNode.removeChild(element);
+        }, 360);
+
+        GameState.collected += 1;
+        GameState.levelScore += item.points;
+        GameState.totalScore += item.points;
+        GameState.countsByTier[item.sizeTier] += 1;
+
+        updateHUD();
+
+        // 正向循環：每撿 5 件垃圾，海灘變乾淨就吸引 1 位新旅客走進岸邊等候登船！
+        if (GameState.collected % 5 === 0 && GameState.collected < TOTAL_TRASH) {
+          const spawned = CruiseSystem.spawnShorePerson(true);
+          if (spawned) {
+            showBonusFloat(window.innerWidth * 0.2, window.innerHeight * 0.45, '✨ 海灘變乾淨！新旅客前來搭麗星郵輪！');
+          }
+        }
+
+        // 全數 50 件清除完畢 → 麗星郵輪自動鳴笛＋施放煙火彩帶＋彈出任務成功視窗
+        if (GameState.collected >= TOTAL_TRASH) {
+          setTimeout(() => {
+            showVictoryModal();
+          }, 450);
+        }
+      }
+
+      /** 更新右上角分數、撿拾進度與環保成績評等 */
+      function updateHUD() {
+        DOM.scoreDisplay.textContent = GameState.levelScore.toLocaleString();
+        DOM.progressText.textContent = `${GameState.collected} / ${TOTAL_TRASH}`;
+
+        const pct = Math.min(100, (GameState.collected / TOTAL_TRASH) * 100);
+        DOM.progressBar.style.width = `${pct}%`;
+
+        if (GameState.level > 1) {
+          DOM.totalScoreRow.classList.remove('hidden');
+          DOM.totalScoreDisplay.textContent = GameState.totalScore.toLocaleString();
+        } else {
+          DOM.totalScoreRow.classList.add('hidden');
+        }
+
+        const grade = evaluateGrade(GameState.collected, TOTAL_TRASH);
+        DOM.gradeLetter.textContent = grade.letter;
+        DOM.gradeLetter.className = `inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg font-black text-xs sm:text-sm shadow-sm ${grade.badgeClass}`;
+        DOM.gradeTitle.textContent = grade.title;
+        DOM.gradeStars.textContent = grade.stars;
+
+        if (grade.letter !== GameState.lastGradeLetter) {
+          GameState.lastGradeLetter = grade.letter;
+          DOM.gradeLetter.classList.remove('rank-pulse');
+          void DOM.gradeLetter.offsetWidth;
+          DOM.gradeLetter.classList.add('rank-pulse');
+        }
+      }
+
+      /** 顯示任務成功彈窗並觸發麗星郵輪自動鳴笛與彩色煙火慶祝 */
+      function showVictoryModal() {
+        SoundEngine.playVictory();
+        // 麗星郵輪自動鳴笛、冒蒸氣、閃彩燈、甲板歡呼並搭配煙火彩帶
+        setTimeout(() => {
+          CruiseSystem.triggerHornInteraction('🎉 任務成功！麗星郵輪全體向淨灘英雄致敬！');
+        }, 220);
+        ParticleSystem.celebrateVictory();
+
+        const themeInfo = LEVEL_THEMES[(GameState.level - 1) % LEVEL_THEMES.length];
+        const tip = ECO_TIPS[(GameState.level - 1) % ECO_TIPS.length];
+        const finalGrade = evaluateGrade(TOTAL_TRASH, TOTAL_TRASH);
+
+        DOM.victorySubtitle.textContent = `第 ${GameState.level} 關「${themeInfo.name}」已恢復潔淨無塑！`;
+        DOM.modalLevelScore.textContent = `${GameState.levelScore.toLocaleString()} 分`;
+        DOM.modalTotalScore.textContent = `累計：${GameState.totalScore.toLocaleString()} 分`;
+        DOM.modalGrade.textContent = `${finalGrade.letter} · ${finalGrade.title}`;
+        DOM.modalBoardedCount.textContent = `${GameState.boardedTotal} 人`;
+
+        DOM.statLarge.textContent = `${GameState.countsByTier.large} 件`;
+        DOM.statMedium.textContent = `${GameState.countsByTier.medium} 件`;
+        DOM.statSmall.textContent = `${GameState.countsByTier.small} 件`;
+        DOM.ecoTipText.textContent = tip;
+
+        DOM.victoryModal.classList.remove('hidden');
+        DOM.victoryModal.classList.add('flex');
+      }
+
+      function hideVictoryModal() {
+        DOM.victoryModal.classList.add('hidden');
+        DOM.victoryModal.classList.remove('flex');
+      }
+
+      /** 啟動或切換指定關卡 */
+      function startLevel(levelNumber, resetAll) {
+        GameState.level = levelNumber;
+        GameState.levelScore = 0;
+        GameState.collected = 0;
+        GameState.lastGradeLetter = 'C';
+        GameState.countsByTier = { large: 0, medium: 0, small: 0 };
+
+        if (resetAll) {
+          GameState.totalScore = 0;
+          CruiseSystem.resetAllForRestart();
+        } else {
+          // 進入下一關時保留已登船旅客累積，並補充岸邊小人到至少 4 位
+          const waitingNow = CruiseSystem.shorePeople.filter((p) => !p.isBoarding).length;
+          for (let i = waitingNow; i < 4; i++) {
+            CruiseSystem.spawnShorePerson(true);
+          }
+        }
+
+        const themeInfo = LEVEL_THEMES[(levelNumber - 1) % LEVEL_THEMES.length];
+        DOM.body.setAttribute('data-theme', themeInfo.theme);
+        DOM.levelText.textContent = `第 ${levelNumber} 關 · ${themeInfo.name}`;
+
+        hideVictoryModal();
+        updateHUD();
+        spawnTrashItems();
+      }
+
+      /** 綁定所有按鈕、郵輪點擊與彈窗事件 */
+      function bindUIEvents() {
+        // 音效開關
+        DOM.soundToggle.addEventListener('click', () => {
+          SoundEngine.enabled = !SoundEngine.enabled;
+          DOM.iconSoundOn.classList.toggle('hidden', !SoundEngine.enabled);
+          DOM.iconSoundOff.classList.toggle('hidden', SoundEngine.enabled);
+          if (SoundEngine.enabled) SoundEngine.playPickup(20);
+        });
+
+        // 直接點擊麗星郵輪本體互動
+        DOM.ship.addEventListener('click', () => {
+          CruiseSystem.triggerHornInteraction();
+        });
+        DOM.ship.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            CruiseSystem.triggerHornInteraction();
+          }
+        });
+
+        // 浮動控制列三大互動鈕
+        DOM.btnHorn.addEventListener('click', () => {
+          CruiseSystem.triggerHornInteraction();
+        });
+        DOM.btnBoard.addEventListener('click', () => {
+          CruiseSystem.dispatchNextPassenger();
+        });
+        DOM.btnSail.addEventListener('click', () => {
+          CruiseSystem.toggleSailing();
+        });
+
+        // 說明彈窗開關
+        const openLegend = () => {
+          DOM.legendModal.classList.remove('hidden');
+          DOM.legendModal.classList.add('flex');
+        };
+        const closeLegend = () => {
+          DOM.legendModal.classList.add('hidden');
+          DOM.legendModal.classList.remove('flex');
+        };
+
+        DOM.legendBtn.addEventListener('click', openLegend);
+        DOM.closeLegendBtn.addEventListener('click', closeLegend);
+        DOM.legendOkBtn.addEventListener('click', closeLegend);
+        DOM.legendModal.addEventListener('click', (e) => {
+          if (e.target === DOM.legendModal) closeLegend();
+        });
+
+        // 前往下一關 / 重新挑戰
+        DOM.nextLevelBtn.addEventListener('click', () => startLevel(GameState.level + 1, false));
+        DOM.restartBtn.addEventListener('click', () => startLevel(1, true));
+      }
+
+      /** 網頁載入完成後啟動遊戲 */
+      window.addEventListener('load', () => {
+        try {
+          ParticleSystem.init();
+          CruiseSystem.init();
+          bindUIEvents();
+          startLevel(1, true);
+
+          setTimeout(() => {
+            if (!GameState.hintHidden && DOM.hintToast) {
+              GameState.hintHidden = true;
+              DOM.hintToast.style.opacity = '0';
+            }
+          }, 9000);
+        } catch (err) {
+          console.error('遊戲啟動發生錯誤:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
